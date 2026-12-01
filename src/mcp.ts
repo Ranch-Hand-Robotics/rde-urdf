@@ -323,7 +323,7 @@ export class UrdfMcpServer {
         if (!preview) {
           // No existing preview, create a new one
           tracing.appendLine(`MCP Server: Creating new preview for ${fileUri.fsPath}`);
-          urdfManager.preview(fileUri);
+          await urdfManager.preview(fileUri);
           
           // Get the newly created preview
           preview = urdfManager.activePreview;
@@ -656,7 +656,7 @@ export class UrdfMcpServer {
     if (!preview) {
       // No existing preview, create a new one
       tracing.appendLine(`MCP Server: Creating new preview for ${fileUri.fsPath}`);
-      urdfManager.preview(fileUri);
+      await urdfManager.preview(fileUri);
       
       // Get the newly created preview
       preview = urdfManager.activePreview;

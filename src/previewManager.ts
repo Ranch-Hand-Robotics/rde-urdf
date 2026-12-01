@@ -28,15 +28,15 @@ export default class URDFPreviewManager implements vscode.WebviewPanelSerializer
         }
     }
 
-    public preview(
+    public async preview(
         resource: vscode.Uri
-    ): void {
+    ): Promise<void> {
         if (URDFPreviewManager.handlesUri(resource)) {
             let preview = this.getExistingPreview(resource);
             if (preview) {
                 preview.reveal();
             } else {
-                preview = this.createNewPreview(this._context, resource);
+                preview = await this.createNewPreview(this._context, resource);
             }
 
             preview.update(resource);
@@ -79,11 +79,11 @@ export default class URDFPreviewManager implements vscode.WebviewPanelSerializer
             preview.matchesResource(resource));
     }
 
-    private createNewPreview(
+    private async createNewPreview(
         context: vscode.ExtensionContext,
         resource: vscode.Uri
-    ): URDFPreview {
-        const preview = URDFPreview.create(
+    ): Promise<URDFPreview> {
+        const preview = await URDFPreview.create(
             context,
             resource,
             this._trace);

@@ -331,6 +331,20 @@
       "type": "object",
       "title": "URDF",
       "properties": {
+        "urdf-editor.PreviewSplitDirection": {
+          "type": "string",
+          "title": "Preview Split Direction",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "enumDescriptions": [
+            "Open new previews to the right of the current editor (side by side).",
+            "Open new previews below the current editor (stacked)."
+          ],
+          "default": "vertical",
+          "description": "Split direction when opening a new URDF, Xacro, or OpenSCAD preview. Existing previews remain in their current editor group."
+        },
         "urdf-editor.BackgroundColor": {
           "type": "string",
           "title": "Background Color",

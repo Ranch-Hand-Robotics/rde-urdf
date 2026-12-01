@@ -250,11 +250,11 @@ export async function activate(context: vscode.ExtensionContext) {
     if (urdfManager) {
       // If called from context menu, use the provided URI
       if (uri) {
-        urdfManager.preview(uri);
+        return urdfManager.preview(uri);
       } 
       // If called from command palette, use active text editor
       else if (vscode.window.activeTextEditor) {
-        urdfManager.preview(vscode.window.activeTextEditor.document.uri);
+        return urdfManager.preview(vscode.window.activeTextEditor.document.uri);
       }
     }
   });
