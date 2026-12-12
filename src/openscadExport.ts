@@ -13,6 +13,11 @@ export interface OpenSCADParameterProfile {
     parameterSets: Record<string, Record<string, unknown>>;
 }
 
+interface OpenSCADPartsExportProfile {
+    parameterConfiguration?: OpenSCADParameterConfiguration;
+    filenamePrefix: string;
+}
+
 export function parseOpenSCADParameterProfile(jsonContent: string): OpenSCADParameterProfile {
     let parsed: unknown;
     try {
@@ -162,7 +167,7 @@ function sanitizePartNameForFilename(partName: string): string {
 async function exportOpenSCADParts(
     documentUri: vscode.Uri,
     tracing: vscode.OutputChannel,
-    parameterConfiguration?: OpenSCADParameterConfiguration,
+    profiles?: OpenSCADPartsExportProfile[],
 ): Promise<void> {
     const scadText = await fs.promises.readFile(documentUri.fsPath, 'utf8');
     const parts = extractOpenSCADParts(scadText);
@@ -190,14 +195,18 @@ async function exportOpenSCADParts(
     await vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
-            title: parameterConfiguration ? 'Exporting OpenSCAD parts with profile' : 'Exporting OpenSCAD parts',
+            title: profiles ? 'Exporting OpenSCAD parts with profile' : 'Exporting OpenSCAD parts',
             cancellable: true,
         },
         async (progress, token) => {
             const exportedPaths: string[] = [];
             const failedParts: string[] = [];
 
-            const exportPart = async (part: string, progressMessage: string): Promise<boolean> => {
+            const exportPart = async (
+                part: string,
+                progressMessage: string,
+                { parameterConfiguration, filenamePrefix }: OpenSCADPartsExportProfile,
+            ): Promise<boolean> => {
                 const preferredFormats = getPreferredExportFormats(part);
 
                 progress.report({
@@ -250,7 +259,7 @@ async function exportOpenSCADParts(
 
                 const baseName = path.basename(documentUri.fsPath, '.scad');
                 const partName = sanitizePartNameForFilename(part);
-                const desiredPath = path.join(outputDirectory, `${baseName}.${partName}.${outputFormat}`);
+                const desiredPath = path.join(outputDirectory, `${filenamePrefix}${baseName}.${partName}.${outputFormat}`);
 
                 try {
                     await moveExportedFile(outputPath, desiredPath);
@@ -263,40 +272,50 @@ async function exportOpenSCADParts(
                 return true;
             };
 
-            for (let i = 0; i < parts.length; i++) {
-                const part = parts[i];
-                if (isOpenSCADPartPattern(part)) {
-                    tracing.appendLine(`Expanding patterned OpenSCAD part '${part}' (N first, then M).`);
-                    const generatedParts = await iterateOpenSCADPartPattern(
+            for (const profile of profiles ?? [{ parameterConfiguration: undefined, filenamePrefix: '' }]) {
+                const profileLabel = profile.parameterConfiguration
+                    ? `${profile.parameterConfiguration.parameterSetName}: `
+                    : '';
+                for (let i = 0; i < parts.length; i++) {
+                    if (token.isCancellationRequested) {
+                        return;
+                    }
+                    const part = parts[i];
+                    if (isOpenSCADPartPattern(part)) {
+                        tracing.appendLine(`Expanding patterned OpenSCAD part '${profileLabel}${part}' (N first, then M).`);
+                        const generatedParts = await iterateOpenSCADPartPattern(
+                            part,
+                            async (expandedPart, m, n) => {
+                                if (token.isCancellationRequested) {
+                                    return false;
+                                }
+                                return exportPart(
+                                    expandedPart,
+                                    `Probing ${profileLabel}${part}: M=${m}, N=${n} (${expandedPart})`,
+                                    profile,
+                                );
+                            },
+                        );
+                        tracing.appendLine(
+                            `Pattern '${profileLabel}${part}' generated ${generatedParts.length} part file(s): ${generatedParts.join(', ') || '(none)'}.`
+                        );
+                        if (token.isCancellationRequested) {
+                            return;
+                        }
+                        continue;
+                    }
+
+                    const generated = await exportPart(
                         part,
-                        async (expandedPart, m, n) => {
-                            if (token.isCancellationRequested) {
-                                return false;
-                            }
-                            return exportPart(
-                                expandedPart,
-                                `Probing ${part}: M=${m}, N=${n} (${expandedPart})`,
-                            );
-                        },
-                    );
-                    tracing.appendLine(
-                        `Pattern '${part}' generated ${generatedParts.length} part file(s): ${generatedParts.join(', ') || '(none)'}.`
+                        `Exporting part ${i + 1}/${parts.length}: ${profileLabel}${part}`,
+                        profile,
                     );
                     if (token.isCancellationRequested) {
                         return;
                     }
-                    continue;
-                }
-
-                const generated = await exportPart(
-                    part,
-                    `Exporting part ${i + 1}/${parts.length}: ${part}`,
-                );
-                if (token.isCancellationRequested) {
-                    return;
-                }
-                if (!generated) {
-                    failedParts.push(part);
+                    if (!generated) {
+                        failedParts.push(`${profileLabel}${part}`);
+                    }
                 }
             }
 
@@ -475,19 +494,44 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
 
                 const jsonContent = await fs.promises.readFile(profileUri.fsPath, 'utf8');
                 const profile = parseOpenSCADParameterProfile(jsonContent);
-                const parameterSetNames = Object.keys(profile.parameterSets);
-                const parameterSetName = parameterSetNames.length === 1
-                    ? parameterSetNames[0]
-                    : await vscode.window.showQuickPick(parameterSetNames, {
+                const usedPrefixes = new Set<string>();
+                const profiles = Object.keys(profile.parameterSets).map(parameterSetName => {
+                    let prefix = parameterSetName
+                        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+                        .replace(/_+/g, '_')
+                        .replace(/^[_. ]+|[_. ]+$/g, '') || 'profile';
+                    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(prefix)) {
+                        prefix = `_${prefix}`;
+                    }
+                    const basePrefix = prefix;
+                    let suffix = 2;
+                    while (usedPrefixes.has(prefix.toLowerCase())) {
+                        prefix = `${basePrefix}_${suffix++}`;
+                    }
+                    usedPrefixes.add(prefix.toLowerCase());
+                    return {
+                        parameterConfiguration: { jsonContent, parameterSetName },
+                        filenamePrefix: `${prefix}.`,
+                    };
+                });
+                const selectedProfiles = profiles.length === 1
+                    ? profiles
+                    : (await vscode.window.showQuickPick([
+                        { label: 'All', description: 'Export parts for all parameter sets', profiles },
+                        ...profiles.map(profile => ({
+                            label: profile.parameterConfiguration.parameterSetName,
+                            profiles: [profile],
+                        })),
+                    ], {
                         title: 'Select OpenSCAD Parameter Set',
-                        placeHolder: 'Choose the configuration to apply to all exported parts',
-                    });
+                        placeHolder: 'Choose a configuration or export parts for all profiles',
+                    }))?.profiles;
 
-                if (!parameterSetName) {
+                if (!selectedProfiles) {
                     return;
                 }
 
-                await exportOpenSCADParts(documentUri, tracing, { jsonContent, parameterSetName });
+                await exportOpenSCADParts(documentUri, tracing, selectedProfiles);
             } catch (error) {
                 vscode.window.showErrorMessage(
                     `Failed to export parts with profile: ${error instanceof Error ? error.message : String(error)}`

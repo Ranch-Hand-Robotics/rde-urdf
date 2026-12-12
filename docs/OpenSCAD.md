@@ -43,7 +43,7 @@ For 2D OpenSCAD designs, the editor supports exporting to SVG (Scalable Vector G
 
 ## Export Parts (Batch Export)
 
-The OpenSCAD context menu includes an **Export...** submenu with **Export STL**, **Export SVG**, and **Export Parts**.
+The OpenSCAD context menu includes an **Export...** submenu with **Export STL**, **Export SVG**, **Export Parts**, and **Export Parts with Profile**.
 
 **Export Parts** batch-exports each named part by iterating a part list and running OpenSCAD once per part using customizer override `-D part=...`.
 
@@ -79,6 +79,23 @@ Example for `robot.scad`:
 - `robot.t_edge.svg`
 
 If a target filename already exists, it is overwritten with the latest export.
+
+### Export Parts with Profile
+
+Choose **Export Parts with Profile**, select an OpenSCAD `.json` configuration
+file, then select a saved parameter set or **All**. **All** exports every part
+for every parameter set. A configuration with only one parameter set is used
+automatically. The exported part replaces the profile's saved `part` value;
+other saved values are preserved.
+
+Profile exports include a filesystem-safe parameter set prefix, for example
+`Small robot.robot.assembly.stl`. Spaces are preserved; invalid filename
+characters are replaced with underscores. Different parameter sets whose
+sanitized names collide receive distinct numeric suffixes.
+
+Re-exporting overwrites the same output files; suffixes do not increase on
+successive exports. **Export Parts** without a profile keeps its existing
+filenames and does not prompt for a configuration.
 
 ### Output Directory
 
