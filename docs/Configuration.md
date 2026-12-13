@@ -2,6 +2,13 @@
 
 This guide covers all configuration options available in the URDF Editor extension.
 
+## Preview Split Direction
+
+New URDF, Xacro, and OpenSCAD previews open below the current editor by default.
+Set `urdf-editor.PreviewSplitDirection` to `"horizontal"` for previews below the
+editor, or `"vertical"` for previews to the right. Existing previews remain in
+their current editor group; close and reopen them to apply a changed direction.
+
 ## ROS Package Discovery
 
 The extension automatically discovers ROS packages from multiple sources. Understanding how this works helps you configure the extension for your specific ROS setup.

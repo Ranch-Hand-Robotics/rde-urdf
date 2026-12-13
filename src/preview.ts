@@ -86,7 +86,7 @@ export default class URDFPreview
         paths.push(vscode.Uri.file(path.join(context.extensionPath, 'node_modules/babylonjs')));
 
         const splitDirection = vscode.workspace.getConfiguration('urdf-editor', resource)
-            .get<string>('PreviewSplitDirection', 'vertical');
+            .get<string>('PreviewSplitDirection', 'horizontal');
         await vscode.commands.executeCommand(splitDirection === 'horizontal'
             ? 'workbench.action.newGroupBelow'
             : 'workbench.action.newGroupRight');

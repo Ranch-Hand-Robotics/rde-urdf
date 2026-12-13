@@ -342,7 +342,7 @@
             "Open new previews to the right of the current editor (side by side).",
             "Open new previews below the current editor (stacked)."
           ],
-          "default": "vertical",
+          "default": "horizontal",
           "description": "Split direction when opening a new URDF, Xacro, or OpenSCAD preview. Existing previews remain in their current editor group."
         },
         "urdf-editor.BackgroundColor": {
