@@ -59,11 +59,11 @@ export default class URDFPreview
         };
     }
 
-    public static create(
+    public static async create(
         context: vscode.ExtensionContext,
         resource: vscode.Uri,
         trace: vscode.OutputChannel
-        ) : URDFPreview
+        ) : Promise<URDFPreview>
     {
 
         var paths : vscode.Uri[] = [];
@@ -85,12 +85,17 @@ export default class URDFPreview
         paths.push(vscode.Uri.file(path.join(context.extensionPath, 'node_modules/@polyhobbyist/babylon_ros/dist')));
         paths.push(vscode.Uri.file(path.join(context.extensionPath, 'node_modules/babylonjs')));
 
-        
+        const splitDirection = vscode.workspace.getConfiguration('urdf-editor', resource)
+            .get<string>('PreviewSplitDirection', 'horizontal');
+        await vscode.commands.executeCommand(splitDirection === 'horizontal'
+            ? 'workbench.action.newGroupBelow'
+            : 'workbench.action.newGroupRight');
+
         // Create and show a new webview
         var editor = vscode.window.createWebviewPanel(
             'urdfPreview_standalone', // Identifies the type of the webview. Used internally
             'URDF Preview', // Title of the panel displayed to the user
-            vscode.ViewColumn.Two, // Editor column to show the new webview panel in.
+            vscode.ViewColumn.Active,
             { 
                 enableScripts: true,
                 retainContextWhenHidden: true,
@@ -488,7 +493,7 @@ export default class URDFPreview
     }
 
     public reveal() {
-        this._webview?.reveal(vscode.ViewColumn.Two);
+        this._webview?.reveal();
     }    
 
     private isPreviewOf(resource: vscode.Uri): boolean {
