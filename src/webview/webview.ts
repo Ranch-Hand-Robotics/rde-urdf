@@ -79,6 +79,7 @@ function parseCustomizerFallback(scadText: string): CustomizerModelPayload | und
 
 let currentCustomizerModel: CustomizerModelPayload | undefined;
 let currentCustomizerValues: Record<string, CustomizerValue> = {};
+let currentCustomizerParameterSetName = 'Default';
 let customizerAutoPreview = true;
 let customizerEnabled = false;
 let customizerDebounceHandle: number | undefined;
@@ -87,7 +88,7 @@ function createOpenSCADParameterProfile(): OpenSCADParameterProfile {
   return {
     fileFormatVersion: '1',
     parameterSets: {
-      Default: { ...currentCustomizerValues }
+      [currentCustomizerParameterSetName]: { ...currentCustomizerValues }
     }
   };
 }
@@ -147,6 +148,7 @@ function saveCustomizerProfile(): void {
 function loadCustomizerProfile(file: File): void {
   void file.text().then(jsonContent => {
     const profile = parseOpenSCADParameterProfile(jsonContent);
+    currentCustomizerParameterSetName = Object.keys(profile.parameterSets)[0];
     const values = Object.values(profile.parameterSets)[0];
     const allowedNames = new Set(currentCustomizerModel?.variables.map(variable => variable.name) ?? []);
     const applicableValues = Object.fromEntries(
@@ -588,6 +590,7 @@ async function main() {
   const customizerResetButton = document.getElementById('customizerReset');
   const customizerSaveButton = document.getElementById('customizerSave');
   const customizerLoadButton = document.getElementById('customizerLoad');
+  const customizerExportButton = document.getElementById('customizerExport');
   const customizerProfileFile = document.getElementById('customizerProfileFile') as HTMLInputElement | null;
   const customizerAutoPreviewInput = document.getElementById('customizerAutoPreview') as HTMLInputElement | null;
   const errorDismissButton = document.getElementById('openscadErrorClose') as HTMLButtonElement | null;
@@ -614,6 +617,14 @@ async function main() {
 
   customizerLoadButton?.addEventListener('click', () => {
     customizerProfileFile?.click();
+  });
+
+  customizerExportButton?.addEventListener('click', () => {
+    vscode?.postMessage({
+      command: 'openscadCustomizerExport',
+      jsonContent: JSON.stringify(createOpenSCADParameterProfile()),
+      parameterSetName: currentCustomizerParameterSetName
+    });
   });
 
   customizerProfileFile?.addEventListener('change', () => {

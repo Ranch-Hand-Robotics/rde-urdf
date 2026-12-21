@@ -467,7 +467,7 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
 
     const exportOpenSCADPartsWithProfileCommand = vscode.commands.registerCommand(
         'urdf-editor.exportScadPartsWithProfile',
-        async (uri?: vscode.Uri) => {
+        async (uri?: vscode.Uri, parameterConfiguration?: OpenSCADParameterConfiguration) => {
             const documentUri = getDocumentUriFromCommandArg(uri);
             if (!documentUri) {
                 return;
@@ -479,7 +479,7 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
             }
 
             try {
-                const selectedUris = await vscode.window.showOpenDialog({
+                const selectedUris = parameterConfiguration ? undefined : await vscode.window.showOpenDialog({
                     title: 'Select OpenSCAD Configuration Profile',
                     defaultUri: vscode.Uri.file(path.dirname(documentUri.fsPath)),
                     canSelectFiles: true,
@@ -488,12 +488,17 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
                     filters: { 'OpenSCAD Configuration Profiles': ['json'] },
                 });
                 const profileUri = selectedUris?.[0];
-                if (!profileUri) {
+                if (!parameterConfiguration && !profileUri) {
                     return;
                 }
 
-                const jsonContent = await fs.promises.readFile(profileUri.fsPath, 'utf8');
+                const jsonContent = profileUri
+                    ? await fs.promises.readFile(profileUri.fsPath, 'utf8')
+                    : parameterConfiguration?.jsonContent ?? '';
                 const profile = parseOpenSCADParameterProfile(jsonContent);
+                if (parameterConfiguration && !Object.prototype.hasOwnProperty.call(profile.parameterSets, parameterConfiguration.parameterSetName)) {
+                    throw new Error(`Parameter set '${parameterConfiguration.parameterSetName}' was not found in the profile.`);
+                }
                 const usedPrefixes = new Set<string>();
                 const profiles = Object.keys(profile.parameterSets).map(parameterSetName => {
                     let prefix = parameterSetName
@@ -514,7 +519,10 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
                         filenamePrefix: `${prefix}.`,
                     };
                 });
-                const selectedProfiles = profiles.length === 1
+                const selectedProfiles = parameterConfiguration
+                    ? profiles.filter(profile =>
+                        profile.parameterConfiguration.parameterSetName === parameterConfiguration.parameterSetName)
+                    : profiles.length === 1
                     ? profiles
                     : (await vscode.window.showQuickPick([
                         { label: 'All', description: 'Export parts for all parameter sets', profiles },
