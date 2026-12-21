@@ -13,10 +13,14 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v7
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install docs dependencies
+        run: python -m pip install --upgrade mkdocs pymdown-extensions "Pygments>=2.20"
+
       - name: Deploy docs
-        run: |
-          sudo apt-get install -y python3-pip
-          pip3 install mkdocs
-          pip3 install pymdown-extensions
-          mkdocs gh-deploy --force
+        run: python -m mkdocs gh-deploy --force
 
