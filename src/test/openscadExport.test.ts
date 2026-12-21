@@ -26,6 +26,7 @@ async function exportParts(options: {
     json?: string;
     selection?: number | 'cancel';
     withProfile?: boolean;
+    parameterConfiguration?: { jsonContent: string; parameterSetName: string };
     cancelFileDialog?: boolean;
     runs?: number;
     cancelAfter?: number;
@@ -45,7 +46,7 @@ async function exportParts(options: {
             options.json ?? JSON.stringify({ parameterSets: options.profiles, fileFormatVersion: '1' }));
     }
 
-    const commands = new Map<string, (uri: { fsPath: string }) => Promise<void>>();
+    const commands = new Map<string, (uri: { fsPath: string }, configuration?: object) => Promise<void>>();
     const errors: string[] = [];
     const messages: string[] = [];
     const logs: string[] = [];
@@ -154,7 +155,7 @@ async function exportParts(options: {
     const withProfile = options.withProfile ?? (options.profiles !== undefined || options.json !== undefined);
     const command = withProfile ? 'urdf-editor.exportScadPartsWithProfile' : 'urdf-editor.exportScadParts';
     for (run = 1; run <= (options.runs ?? 1); run++) {
-        await commands.get(command)!({ fsPath: sourcePath });
+        await commands.get(command)!({ fsPath: sourcePath }, options.parameterConfiguration);
     }
     const outputPaths = [...files.keys()].filter(filename => /\.(stl|svg)$/.test(filename)).sort();
     const outputs = outputPaths.map(filename => path.basename(filename)).sort();
@@ -197,6 +198,61 @@ test('one parameter set skips the picker and still prefixes output files', async
     const result = await exportParts({ profiles: { Small: {} } });
     assert.deepEqual(result.outputs, ['Small.robot.assembly.stl', 'Small.robot.front_panel_2d.svg']);
     assert.deepEqual(result.pickerLabels, []);
+});
+
+test('customizer exports all parts with its current selected profile without prompting', async () => {
+    const result = await exportParts({
+        withProfile: true,
+        parameterConfiguration: {
+            jsonContent: JSON.stringify({
+                fileFormatVersion: '1',
+                parameterSets: { Small: { size: 10 }, 'Large / robot': { size: 25, part: 'saved' } },
+            }),
+            parameterSetName: 'Large / robot',
+        },
+    });
+    assert.deepEqual(result.outputs, ['Large _ robot.robot.assembly.stl', 'Large _ robot.robot.front_panel_2d.svg']);
+    assert.ok(result.calls.every(call => call.profile === 'Large / robot' && call.parameters.size === 25));
+    assert.deepEqual(result.calls.map(call => call.part), ['assembly', 'front_panel_2d']);
+    assert.equal(result.fileDialogs, 0);
+    assert.deepEqual(result.pickerLabels, []);
+    assert.deepEqual(result.errors, []);
+});
+
+test('customizer rejects an invalid or missing selected profile instead of exporting defaults', async () => {
+    for (const jsonContent of ['{', JSON.stringify({ fileFormatVersion: '1', parameterSets: { Default: {} } })]) {
+        const result = await exportParts({
+            withProfile: true,
+            parameterConfiguration: { jsonContent, parameterSetName: 'Missing' },
+        });
+        assert.deepEqual(result.calls, []);
+        assert.equal(result.fileDialogs, 0);
+        assert.match(result.errors[0], /^Failed to export parts with profile:/);
+    }
+});
+
+test('customizer export targets its preview resource and forwards the current profile', async () => {
+    const calls: unknown[][] = [];
+    const previewModule = loadModule('preview', {
+        vscode: { commands: { executeCommand: async (...args: unknown[]) => calls.push(args) } },
+        path, fs, os: {}, console: {}, './utils': {}, './openscad': {},
+    });
+    const preview = Object.create(previewModule.default.prototype);
+    const resource = { fsPath: path.resolve('workspace', 'models', 'robot.scad') };
+    preview._resource = resource;
+    preview._disposables = [];
+    let receiveMessage: Function = () => assert.fail('No webview message listener registered');
+    preview._setWebviewMessageListener({
+        onDidReceiveMessage: (listener: Function) => { receiveMessage = listener; },
+    });
+    const configuration = {
+        jsonContent: JSON.stringify({ fileFormatVersion: '1', parameterSets: { Default: { size: 25 } } }),
+        parameterSetName: 'Default',
+    };
+    await receiveMessage({ command: 'openscadCustomizerExport', ...configuration });
+    assert.equal(calls[0][0], 'urdf-editor.exportScadPartsWithProfile');
+    assert.equal(calls[0][1], resource);
+    assert.equal(JSON.stringify(calls[0][2]), JSON.stringify(configuration));
 });
 
 test('sanitized profile collisions, reserved names, and dot-only names remain distinct and safe', async () => {

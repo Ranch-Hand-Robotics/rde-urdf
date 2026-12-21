@@ -853,6 +853,7 @@ export default class URDFPreview
                             <div class="customizer-toolbar-row">
                                 <button id="customizerSave" type="button" title="Save the current configuration as an OpenSCAD JSON profile">Save</button>
                                 <button id="customizerLoad" type="button" title="Load an OpenSCAD JSON profile">Load</button>
+                                <button id="customizerExport" type="button" title="Export all parts with the current configuration">Export</button>
                             </div>
                             <input id="customizerProfileFile" type="file" accept=".json,application/json" hidden />
                         </div>
@@ -906,6 +907,12 @@ export default class URDFPreview
             case "openscadCustomizerApply":
                 this.refresh();
                 return;
+
+            case "openscadCustomizerExport":
+                return vscode.commands.executeCommand('urdf-editor.exportScadPartsWithProfile', this._resource, {
+                    jsonContent: message.jsonContent,
+                    parameterSetName: message.parameterSetName
+                });
 
             case "openscadCustomizerReset":
                 this._scadParameterOverrides = {};
