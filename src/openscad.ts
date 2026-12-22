@@ -6,6 +6,7 @@
  */
 
 import * as impl from '@ranchhandrobotics/babylon_ros/openscad';
+import { parseOpenSCADCustomizer } from '@ranchhandrobotics/babylon_ros';
 
 export type OpenSCADCustomizerValue = string | number | boolean | number[];
 
@@ -16,7 +17,7 @@ export interface OpenSCADCustomizerRangeConstraint {
 }
 
 export interface OpenSCADCustomizerOption {
-  value: string | number;
+  value: string | number | boolean;
   label?: string;
 }
 
@@ -91,7 +92,7 @@ export const getAllOpenSCADLibraryPaths = impl.getAllOpenSCADLibraryPaths as (
   workspaceRoot?: string,
   scadFilePathOrConfiguredPaths?: string[] | string,
 ) => Promise<string[]>;
-export const convertOpenSCAD = impl.convertOpenSCAD as (
+export const convertOpenSCAD = impl.convertOpenSCADWithNodeWorker as (
   scadFilePath: string,
   trace: any,
 ) => Promise<string | null>;
@@ -148,12 +149,4 @@ export const validateOpenSCAD = impl.validateOpenSCAD as (
   scadContent?: string,
   workspaceRoot?: string,
 ) => Promise<OpenSCADValidationResult>;
-export const validateOpenSCADWithWorker = impl.validateOpenSCADWithWorker as (
-  scadFilePath: string,
-  scadContent: string,
-  workspaceRoot?: string,
-  trace?: any,
-) => Promise<OpenSCADValidationResult>;
-export const parseOpenSCADCustomizerVariables = impl.parseOpenSCADCustomizerVariables as (
-  scadText: string,
-) => OpenSCADCustomizerParseResult;
+export const parseOpenSCADCustomizerVariables = parseOpenSCADCustomizer;

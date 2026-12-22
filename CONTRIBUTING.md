@@ -22,6 +22,15 @@ https://github.com/microsoft/vscode-webview-ui-toolkit-samples/tree/main/default
 
 ## Setup
 
+* Use Node.js 22.12 or newer.
+* This checkout uses the BabylonJS 9 versions of `babylon_ros` and
+  `babylon-collada-loader` from sibling checkouts. Build both libraries before
+  running `npm install` here. All three projects must use BabylonJS 9.40.0.
+  npm installs the built library contents rather than symlinking their
+  development dependencies, so rebuild and reinstall a library after changing it.
+  The local file dependencies are temporary until the BabylonJS 9 ROS package
+  is published; do not replace them with the older published ROS 0.6.4 build.
+
 * install the recommended extensions (amodio.tsl-problem-matcher, ms-vscode.extension-test-runner, and dbaeumer.vscode-eslint)
 
 

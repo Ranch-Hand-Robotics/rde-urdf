@@ -1,7 +1,7 @@
 import * as BABYLON from 'babylonjs';
 import * as Materials from 'babylonjs-materials';
 import * as urdf from '@ranchhandrobotics/babylon_ros';
-import * as ColladaFileLoader from '@polyhobbyist/babylon-collada-loader';
+import '@ranchhandrobotics/babylon-collada-loader';
 import * as GUI from 'babylonjs-gui';
 
 // Get access to the VS Code API from within the webview context
@@ -736,7 +736,7 @@ async function main() {
 
             // Keep the user's current camera pose intact on live preview refreshes.
             // The configured camera values are defaults for reset / first load only.
-            if (!currentRobotScene.hasBeenFramed) {
+            if (!currentRobotScene.readyToRender) {
               currentRobotScene.camera.alpha = message.defaultCameraAlpha;
               currentRobotScene.camera.beta = message.defaultCameraBeta;
 
@@ -858,7 +858,9 @@ async function main() {
     command: "ready"
   });
 
-  const xrHelper = await currentRobotScene.scene.createDefaultXRExperienceAsync();  
+  if (window.location.protocol === 'https:' && 'xr' in navigator) {
+    await currentRobotScene.scene.createDefaultXRExperienceAsync();
+  }
 }
 
   // Just like a regular webpage we need to wait for the webview

@@ -22,7 +22,8 @@
   "icon": "media/icon.png",
   "version": "1.7.2",
   "engines": {
-    "vscode": "^1.110.0"
+    "vscode": "^1.110.0",
+    "node": ">=22.12.0"
   },
   "categories": [
     "Other"
@@ -513,24 +514,23 @@
   "overrides": {
     "glob": "^13.0.0",
     "jsdom": "^25.0.1",
-    "babylonjs": "~7.16.0",
-    "babylonjs-gui": "~7.16.0",
-    "babylonjs-loaders": "~7.16.0",
-    "babylonjs-materials": "~7.16.0",
-    "babylonjs-viewer": "~7.16.0",
+    "babylonjs": "$babylonjs",
+    "babylonjs-gui": "$babylonjs-gui",
+    "babylonjs-loaders": "$babylonjs-loaders",
+    "babylonjs-materials": "$babylonjs-materials",
+    "babylonjs-gltf2interface": "9.40.0",
     "serialize-javascript": ">=7.0.5",
     "xml2js": "^0.6.2"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.17.3",
-    "@polyhobbyist/babylon-collada-loader": "^0.0.8",
-    "@ranchhandrobotics/babylon_ros": "^0.6.4",
+    "@ranchhandrobotics/babylon-collada-loader": "file:../babylon-collada-loader",
+    "@ranchhandrobotics/babylon_ros": "file:../babylon_ros",
     "@vscode/debugadapter": "^1.66.0",
-    "babylonjs": "~7.16.0",
-    "babylonjs-gui": "~7.16.0",
-    "babylonjs-loaders": "~7.16.0",
-    "babylonjs-materials": "~7.16.0",
-    "babylonjs-viewer": "~7.16.0",
+    "babylonjs": "9.40.0",
+    "babylonjs-gui": "9.40.0",
+    "babylonjs-loaders": "9.40.0",
+    "babylonjs-materials": "9.40.0",
     "express": "^4.21.2",
     "handlebars": "^4.7.8",
     "jsdom": "^25.0.1",

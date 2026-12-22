@@ -45,8 +45,6 @@ export default class WebXRPreviewManager {
     // add dist folder to serve static files
     let distPath = this._context.asAbsolutePath("dist");
     this._app.use(express.static(distPath));
-    this._app.use(express.static(this._context.asAbsolutePath("node_modules/@polyhobbyist/babylon_ros/dist")));
-    this._app.use(express.static(this._context.asAbsolutePath("node_modules/babylonjs")));
 
     // Create paths from workspace folders and serve them as static content
     var workspaceFolders = vscode.workspace.workspaceFolders;
@@ -119,8 +117,7 @@ export default class WebXRPreviewManager {
         </head>
         <body>
             <canvas id="renderCanvas" touch-action="none"></canvas>    
-            <script nonce="${nonce}" src="babylon.max.js"></script>
-            <script nonce="${nonce}" src="webview.js"></script>
+            <script type="module" nonce="${nonce}" src="webview.js"></script>
             <script nonce="${nonce}">
             var urdfText = \`${this.urdfText}\`;
 

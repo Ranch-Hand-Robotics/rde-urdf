@@ -6,17 +6,7 @@ const path = require('path');
 const fs = require('fs');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
-const localBabylonRosDistDir = path.resolve(__dirname, '..', 'babylon_ros', 'dist');
-const packageBabylonRosDistDir = path.resolve(
-  __dirname,
-  'node_modules',
-  '@ranchhandrobotics',
-  'babylon_ros',
-  'dist',
-);
-const babylonRosDistDir = fs.existsSync(localBabylonRosDistDir)
-  ? localBabylonRosDistDir
-  : packageBabylonRosDistDir;
+const babylonRosDistDir = path.dirname(require.resolve('@ranchhandrobotics/babylon_ros'));
 const openscadCopyCandidates = [
   // New/actual babylon_ros layout (built from local fork or downloaded collateral)
   path.join(babylonRosDistDir, 'openscad-wasm-build', 'dist'),
@@ -116,7 +106,14 @@ const webviewConfig = {
     // modules added here also need to be added in the .vscodeignore file
   },
   resolve: {
-    extensions: ['.ts', '.js', '.mts', '.css']
+    extensions: ['.ts', '.js', '.mts', '.css'],
+    alias: {
+      // Linked ROS and COLLADA packages must share the webview's Babylon engine.
+      'babylonjs$': require.resolve('babylonjs'),
+      'babylonjs-gui$': require.resolve('babylonjs-gui'),
+      'babylonjs-loaders$': require.resolve('babylonjs-loaders'),
+      'babylonjs-materials$': require.resolve('babylonjs-materials'),
+    }
   },
   module: {
     rules: [

@@ -82,8 +82,6 @@ export default class URDFPreview
         }
 
         paths.push(vscode.Uri.file(path.join(context.extensionPath, 'dist')));
-        paths.push(vscode.Uri.file(path.join(context.extensionPath, 'node_modules/@polyhobbyist/babylon_ros/dist')));
-        paths.push(vscode.Uri.file(path.join(context.extensionPath, 'node_modules/babylonjs')));
 
         const splitDirection = vscode.workspace.getConfiguration('urdf-editor', resource)
             .get<string>('PreviewSplitDirection', 'horizontal');
@@ -549,8 +547,6 @@ export default class URDFPreview
     private _getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri) {
         const webviewUri = util.getUri(webview, extensionUri, ["dist", "webview.js"]);
         const webviewUriSourceMap = util.getUri(webview, extensionUri, ["dist", "webview.js.map"]);
-        const webviewUriUrdf = util.getUri(webview, extensionUri, ["node_modules/@polyhobbyist/babylon_ros/dist", "ros.js"]);
-        const webviewUriBabylon = util.getUri(webview, extensionUri, ["node_modules/babylonjs", "babylon.max.js"]);
         const nonce = util.getNonce();
 
         // Tip: Install the es6-string-html VS Code extension to enable code highlighting below
@@ -861,7 +857,6 @@ export default class URDFPreview
                         <div id="customizerWarnings"></div>
                     </aside>
                 </div>
-                <script type="module" nonce="${nonce}" src="${webviewUriBabylon}"></script>
                 <script type="module" nonce="${nonce}" src="${webviewUri}"></script>
             </body>
             </html>
