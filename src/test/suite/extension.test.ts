@@ -23,9 +23,74 @@ import {
 	iterateOpenSCADPartPattern,
 } from '../../openscadPartPattern';
 import * as path from 'path';
+import { provideXacroConfigCompletion } from '../../xacroConfigCompletion';
 
 suite('Extension Test Suite', () => {
 	vscode.window.showInformationMessage('Start all tests.');
+
+	async function getXacroEntryCompletion(source: string) {
+		const offset = source.indexOf('|');
+		const document = await vscode.workspace.openTextDocument({
+			language: 'jsonc',
+			content: source.replace('|', ''),
+		});
+		const position = document.positionAt(offset);
+		return { document, position, items: await provideXacroConfigCompletion(document, position) };
+	}
+
+	test('Xacro entry snippet inserts an editable entry before or after existing entries', async () => {
+		for (const source of [
+			'{\n  "version": "1.0.0",\n  |\n}',
+			'{\n  "version": "1.0.0",\n  |\n  "existing.xacro": {}\n}',
+		]) {
+			const { document, position, items } = await getXacroEntryCompletion(source);
+			assert.strictEqual(items.length, 1);
+			const snippet = items[0].insertText;
+			assert.ok(snippet instanceof vscode.SnippetString);
+			const editor = await vscode.window.showTextDocument(document);
+			try {
+				assert.ok(await editor.insertSnippet(snippet, position));
+				assert.strictEqual(document.getText(editor.selection), 'robot.xacro');
+				const config = JSON.parse(document.getText());
+				assert.strictEqual(config.version, '1.0.0');
+				assert.deepStrictEqual(config['robot.xacro'], { args: {}, env: {} });
+				if (source.includes('existing.xacro')) {
+					assert.deepStrictEqual(config['existing.xacro'], {});
+				}
+			} finally {
+				await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+			}
+		}
+	});
+
+	test('Xacro entry snippet stays out of nested objects and comments', async () => {
+		for (const source of ['{"robot.xacro": { | }}', '{"version":"1.0.0", // note|\n}']) {
+			assert.deepStrictEqual((await getXacroEntryCompletion(source)).items, []);
+		}
+	});
+
+	test('Xacro override suggestions use source defaults and omit configured names', async () => {
+		const extension = vscode.extensions.getExtension('Ranch-Hand-Robotics.urdf-editor');
+		assert.ok(extension);
+		const model = path.join(extension.extensionPath, 'src', 'test', 'testdata', 'robot_with_args_and_env.xacro');
+		for (const [section, prefix, names, chosen, expected] of [
+			['args', '"robot_name": "configured", ', ['base_width', 'base_length'], 'base_width', '0.6'],
+			['env', '', ['ROBOT_PREFIX', 'MESH_PATH'], 'ROBOT_PREFIX', 'default'],
+		] as const) {
+			const { document, position, items } = await getXacroEntryCompletion(`{${JSON.stringify(model)}: {"${section}": {${prefix}|}}}`);
+			assert.deepStrictEqual(items.map(item => item.label), [...names]);
+			const snippet = items.find(item => item.label === chosen)?.insertText;
+			assert.ok(snippet instanceof vscode.SnippetString);
+			const editor = await vscode.window.showTextDocument(document);
+			try {
+				assert.ok(await editor.insertSnippet(snippet, position));
+				assert.strictEqual(document.getText(editor.selection), expected);
+				assert.strictEqual(JSON.parse(document.getText())[model][section][chosen], expected);
+			} finally {
+				await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+			}
+		}
+	});
 
 	test('convertFindToPackageUri - basic conversion', () => {
 		const input = '${find my_package}/meshes/robot.stl';

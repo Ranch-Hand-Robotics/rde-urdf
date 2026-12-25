@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Xacro Configuration",
+  "type": "object",
+  "defaultSnippets": [
+    {
+      "label": "Xacro configuration",
+      "description": "Start a configuration for all Xacro files.",
+      "body": {
+        "version": "1.0.0",
+        "**/*.xacro": {
+          "args": {},
+          "env": {}
+        }
+      }
+    }
+  ],
+  "properties": {
+    "version": {
+      "description": "Xacro configuration schema version.",
+      "type": "string",
+      "enum": ["1.0.0"],
+      "default": "1.0.0"
+    }
+  },
+  "required": ["version"],
+  "additionalProperties": {
+    "description": "Overrides for a Xacro file path or glob pattern.",
+    "type": "object",
+    "properties": {
+      "args": {
+        "description": "Values for names used in $(arg ...).",
+        "type": "object",
+        "default": {},
+        "additionalProperties": {
+          "type": ["string", "number", "boolean"]
+        }
+      },
+      "env": {
+        "description": "String values for names used in $(env ...) and $(optenv ...).",
+        "type": "object",
+        "default": {},
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    },
+    "additionalProperties": false
+  }
+}

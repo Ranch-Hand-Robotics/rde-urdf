@@ -14,6 +14,7 @@ import { OpenSCADValidationProvider } from './openscadValidation';
 import { Viewer3DProvider } from './3DViewerProvider';
 import * as agents from './agents';
 import { registerOpenSCADExportCommands } from './openscadExport';
+import { provideXacroConfigCompletion } from './xacroConfigCompletion';
 
 export var tracing: vscode.OutputChannel = vscode.window.createOutputChannel("URDF Editor");
 
@@ -196,6 +197,15 @@ export async function activate(context: vscode.ExtensionContext) {
   );
   context.subscriptions.push(urdfCompletionProvider);
 
+  const xacroConfigPattern = '**/.vscode/xacro.json';
+  context.subscriptions.push(vscode.languages.registerCompletionItemProvider(
+    [
+      { language: 'json', scheme: 'file', pattern: xacroConfigPattern },
+      { language: 'jsonc', scheme: 'file', pattern: xacroConfigPattern },
+    ],
+    { provideCompletionItems: provideXacroConfigCompletion },
+  ));
+
   // Register hover provider for URDF/Xacro
   const urdfHoverProvider = vscode.languages.registerHoverProvider(
     [
@@ -275,6 +285,26 @@ export async function activate(context: vscode.ExtensionContext) {
     }
   });
   context.subscriptions.push(previewURDFWebXRCommand);
+
+  // Watch for changes to xacro.json configuration file
+  const xacroConfigWatcher = vscode.workspace.createFileSystemWatcher('**/.vscode/xacro.json');
+  
+  xacroConfigWatcher.onDidChange(() => {
+    tracing.appendLine('xacro.json configuration file changed - refreshing previews');
+    urdfManager?.refresh();
+  });
+  
+  xacroConfigWatcher.onDidCreate(() => {
+    tracing.appendLine('xacro.json configuration file created - refreshing previews');
+    urdfManager?.refresh();
+  });
+  
+  xacroConfigWatcher.onDidDelete(() => {
+    tracing.appendLine('xacro.json configuration file deleted - refreshing previews');
+    urdfManager?.refresh();
+  });
+  
+  context.subscriptions.push(xacroConfigWatcher);
   const exportURDFCommand = vscode.commands.registerCommand("urdf-editor.export", (uri?: vscode.Uri) => {
     // Determine which URI to use
     let documentUri: vscode.Uri | undefined;
