@@ -358,6 +358,13 @@
           "default": "#000000",
           "description": "Background color of the URDF preview panel."
         },
+        "urdf-editor.STLAutoScale": {
+          "type": "boolean",
+          "title": "STL Auto Scale",
+          "scope": "resource",
+          "default": true,
+          "description": "In the standalone 3D viewer, enlarge STL meshes by 1,000 when their longest dimension is below 1 mm in scene units. Disable to display STL coordinates as-is."
+        },
         "urdf-editor.GridMainColor": {
           "type": "string",
           "title": "Grid Main Color",

@@ -60,8 +60,13 @@ export class Viewer3DDocument implements vscode.CustomDocument {
 
 
     vscode.workspace.onDidChangeConfiguration(event => {
-        this.updateColors();
-    }, this, this._context.subscriptions);
+        if (path.extname(this.uri.fsPath).toLowerCase() === '.stl' &&
+            event.affectsConfiguration('urdf-editor.STLAutoScale', this.uri)) {
+            this.refresh(true);
+        } else {
+            this.updateColors();
+        }
+    }, this, this._disposables);
 
     webviewPanel.webview.onDidReceiveMessage(
       (message: any) => {
@@ -89,13 +94,15 @@ export class Viewer3DDocument implements vscode.CustomDocument {
 
   }
   
- private refresh() {
+ private refresh(reframe = false) {
     this.updateColors();
 
     // Handle STL, DAE and other 3D files directly
     this.webviewPanel?.webview.postMessage({
       command: 'view3DFile',
-      filename: this.webviewPanel?.webview.asWebviewUri(this.uri).toString()
+      filename: this.webviewPanel?.webview.asWebviewUri(this.uri).toString(),
+      stlAutoScale: vscode.workspace.getConfiguration('urdf-editor', this.uri).get('STLAutoScale', true),
+      reframe,
     });
   }
 
@@ -157,11 +164,12 @@ private getHtmlForWebview(webview: vscode.Webview): string {
             height: 100%;
             touch-action: none;
             }
+
         </style>
         <title>URDF Preview</title>
         </head>
         <body>
-            <canvas id="renderCanvas" touch-action="none"></canvas>    
+            <canvas id="renderCanvas" touch-action="none"></canvas>
             <script type="module" nonce="${nonce}" src="${webviewUriBabylon}"></script>
             <script type="module" nonce="${nonce}" src="${webviewUri}"></script>
         </body>
