@@ -109,33 +109,26 @@ export class URDFXacroValidationProvider {
     private validateXMLStructure(text: string, document: vscode.TextDocument, diagnostics: vscode.Diagnostic[]): void {
         const errors: Array<{ line: number; column: number; message: string }> = [];
         
-        const errorHandler = {
-            warning: (msg: string) => {
-                // Parse line/column from error message if available
-                this.parseAndAddError(msg, errors, 'warning');
-            },
-            error: (msg: string) => {
-                this.parseAndAddError(msg, errors, 'error');
-            },
-            fatalError: (msg: string) => {
-                this.parseAndAddError(msg, errors, 'error');
-            }
-        };
-
         try {
             const parser = new DOMParser({
-                errorHandler: errorHandler
-            } as any);
+                onError: (_level, message, context: { locator?: { lineNumber?: number; columnNumber?: number } }) => {
+                    errors.push({
+                        line: context.locator?.lineNumber ?? 1,
+                        column: context.locator?.columnNumber ?? 1,
+                        message
+                    });
+                }
+            });
             parser.parseFromString(text, 'text/xml');
         } catch (e) {
-            // If parsing completely fails, add a generic error
-            const diagnostic = new vscode.Diagnostic(
-                new vscode.Range(0, 0, 0, 0),
-                `XML parsing error: ${e instanceof Error ? e.message : String(e)}`,
-                vscode.DiagnosticSeverity.Error
-            );
-            diagnostic.source = 'urdf-validator';
-            diagnostics.push(diagnostic);
+            // Fatal errors are reported through onError before the parser throws.
+            if (errors.length === 0) {
+                errors.push({
+                    line: 1,
+                    column: 1,
+                    message: `XML parsing error: ${e instanceof Error ? e.message : String(e)}`
+                });
+            }
         }
 
         // Convert collected errors to diagnostics
@@ -164,40 +157,14 @@ export class URDFXacroValidationProvider {
     }
 
     /**
-     * Parse error messages from XML parser to extract line/column information
-     */
-    private parseAndAddError(
-        msg: string, 
-        errors: Array<{ line: number; column: number; message: string }>,
-        type: 'warning' | 'error'
-    ): void {
-        // XML errors often come in format like "@#[line:X,col:Y]message" or similar
-        // Try to extract line and column numbers
-        const lineMatch = msg.match(/line[:\s]+(\d+)/i);
-        const colMatch = msg.match(/col(?:umn)?[:\s]+(\d+)/i);
-        
-        const line = lineMatch ? parseInt(lineMatch[1], 10) : 1;
-        const column = colMatch ? parseInt(colMatch[1], 10) : 1;
-        
-        // Clean up the message
-        let cleanMessage = msg.replace(/@#\[line:\d+,col:\d+\]/g, '').trim();
-        cleanMessage = cleanMessage || `XML ${type}: ${msg}`;
-        
-        errors.push({ line, column, message: cleanMessage });
-    }
-
-    /**
      * Validates URDF-specific structure and requirements
      */
     private validateURDFStructure(text: string, document: vscode.TextDocument, diagnostics: vscode.Diagnostic[]): void {
         try {
             const parser = new DOMParser({
-                errorHandler: {
-                    warning: () => {},
-                    error: () => {},
-                    fatalError: () => {}
-                }
-            } as any);
+                // Syntax diagnostics are collected by validateXMLStructure.
+                onError: () => {}
+            });
             const doc = parser.parseFromString(text, 'text/xml');
             
             // Check for root robot element

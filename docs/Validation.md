@@ -5,28 +5,27 @@ The URDF Editor extension includes comprehensive real-time validation for URDF, 
 ## OpenSCAD Validation
 
 ### Real-time Compiler Validation
-OpenSCAD files are validated using the actual OpenSCAD compiler, ensuring that your code will work when rendered. The validator:
+OpenSCAD files are checked using the OpenSCAD compiler's lightweight echo export, without rendering geometry. The validator:
 - Runs the OpenSCAD compiler on your code
 - Captures syntax errors and warnings
-- Reports line and column numbers for precise error location
+- Highlights the line reported by the compiler, or the column when one is available. For errors reported past the end of the file, it marks the last source character.
+- Pinpoints an unmatched closing `]`, `)`, or `}` when it matches the reported error location. If it closes the wrong kind of opener, the diagnostic names the expected delimiter.
 - Debounces validation (500ms delay) to avoid excessive compilation while typing
 
 ### Features
 
 #### Syntax Error Detection
-The validator detects all OpenSCAD syntax errors including:
-- Missing semicolons
+The validator shows syntax errors reported by OpenSCAD, such as:
+- Missing statement terminators where a semicolon is required
 - Unclosed braces or brackets
-- Undefined variables or modules
-- Invalid function calls
 - Malformed expressions
 
 **Example errors detected:**
 ```openscad
-// ERROR: Missing semicolon
-cube([10, 10, 10])
+// ERROR: Malformed expression
+cube(1 @ 2);
 
-// ERROR: Undefined variable
+// WARNING: Undefined variables
 translate([x, y, z])  // x, y, z not defined
 sphere(r=5);
 
@@ -50,13 +49,8 @@ Reports warnings for:
 - Ambiguous expressions
 - Library loading messages
 
-### Library-Aware Validation
-The validator automatically loads your OpenSCAD libraries from:
-- The SCAD file's directory
-- OS-specific default library paths
-- Custom paths configured in settings
-
-This ensures validation is performed with the same context as rendering, catching library-related issues early.
+### Library Resolution
+Live validation checks the current editor text and follows relative `.scad` references in `include` and `use` directives, including nested references. Use the preview to check models that depend on configured or system library search paths.
 
 ### Using OpenSCAD Validation
 
@@ -73,11 +67,11 @@ This ensures validation is performed with the same context as rendering, catchin
 
 **Example:**
 ```openscad
-// This will show an error because the semicolon is missing
-cube([10, 10, 10])
+// This shows an error because the expression is malformed
+cube(1 @ 2);
 
-// After adding the semicolon, the error disappears
-cube([10, 10, 10]);
+// After fixing the expression, the error disappears
+cube(1 + 2);
 ```
 
 ### Performance Considerations

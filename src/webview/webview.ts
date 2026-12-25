@@ -224,33 +224,6 @@ function debounceCustomizerApply() {
   }, 350);
 }
 
-function updateCustomizerWarnings(warnings: CustomizerParseWarning[]) {
-  const warningsElement = document.getElementById('customizerWarnings');
-  if (!warningsElement) {
-    return;
-  }
-
-  if (warnings.length === 0) {
-    warningsElement.textContent = '';
-    return;
-  }
-
-  warningsElement.innerHTML = '';
-  const title = document.createElement('div');
-  title.textContent = `Warnings (${warnings.length})`;
-  title.style.fontWeight = 'bold';
-  title.style.marginBottom = '4px';
-  warningsElement.appendChild(title);
-
-  for (const warning of warnings) {
-    const row = document.createElement('div');
-    row.textContent = warning.line > 0
-      ? `Line ${warning.line}: ${warning.message}`
-      : warning.message;
-    warningsElement.appendChild(row);
-  }
-}
-
 function createScalarInput(variable: CustomizerVariable, value: CustomizerValue): HTMLElement {
   let input: HTMLInputElement | HTMLSelectElement;
 
@@ -395,7 +368,6 @@ function renderCustomizer(model: CustomizerModelPayload, overrides: Record<strin
 
   if (!hasCustomizableContent) {
     variablesContainer.innerHTML = '';
-    updateCustomizerWarnings([]);
     currentCustomizerModel = undefined;
     currentCustomizerValues = {};
     return;
@@ -445,8 +417,6 @@ function renderCustomizer(model: CustomizerModelPayload, overrides: Record<strin
       variablesContainer.appendChild(field);
     }
   }
-
-  updateCustomizerWarnings(model.warnings || []);
 }
 
 function resetCustomizerValues() {
@@ -687,6 +657,7 @@ async function main() {
           {
             let modelPayload: CustomizerModelPayload =
               message.model || { variables: [], warnings: [] };
+            const warnings = [...(modelPayload.warnings ?? [])];
             let enabled = Boolean(message.enabled);
 
             if (
@@ -697,10 +668,27 @@ async function main() {
               && message.scadText.length > 0
             ) {
               const fallbackModel = parseCustomizerFallback(message.scadText);
+              for (const warning of fallbackModel?.warnings ?? []) {
+                if (!warnings.some(existing => existing.line === warning.line && existing.message === warning.message)) {
+                  warnings.push(warning);
+                }
+              }
               if (fallbackModel && fallbackModel.variables.length > 0) {
                 modelPayload = fallbackModel;
                 enabled = true;
               }
+            }
+
+            const indicator = document.getElementById('customizerWarningIndicator');
+            if (indicator) {
+              indicator.hidden = warnings.length === 0;
+            }
+            for (const warning of warnings) {
+              const location = warning.line > 0 ? ` (line ${warning.line})` : '';
+              vscode?.postMessage({
+                command: 'trace',
+                text: `OpenSCAD Customizer warning${location}: ${warning.message}`
+              });
             }
 
             customizerEnabled = enabled;

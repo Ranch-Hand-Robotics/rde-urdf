@@ -1,5 +1,37 @@
 import * as vscode from 'vscode';
-import { validateOpenSCADWithWorker } from './openscad';
+import { validateOpenSCAD } from './openscad';
+
+const openingDelimiters = ['(', '[', '{'];
+const closingDelimiters = [')', ']', '}'];
+
+function findUnexpectedCloser(text: string) {
+    const stack: string[] = [];
+    // Skip comments, strings (including escapes), and include/use filenames.
+    const tokens = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*(?:"|\\?$)|\b(?:include|use)\s*<[^>]*>|[()[\]{}]/g;
+    for (const match of text.matchAll(tokens)) {
+        const token = match[0];
+        if (openingDelimiters.includes(token)) {
+            stack.push(token);
+            continue;
+        }
+        const closingIndex = closingDelimiters.indexOf(token);
+        if (closingIndex < 0) {
+            continue;
+        }
+        const opener = stack.pop();
+        if (opener !== openingDelimiters[closingIndex]) {
+            const precedingLines = text.slice(0, match.index).split(/\r\n|\r|\n/);
+            const expected = opener ? closingDelimiters[openingDelimiters.indexOf(opener)] : undefined;
+            return {
+                line: precedingLines.length - 1,
+                column: precedingLines[precedingLines.length - 1].length,
+                message: expected
+                    ? `Unexpected "${token}"; expected "${expected}" to close "${opener}".`
+                    : `Unexpected "${token}"; there is no matching "${openingDelimiters[closingIndex]}" to close.`
+            };
+        }
+    }
+}
 
 /**
  * OpenSCAD Validation Provider
@@ -55,37 +87,15 @@ export class OpenSCADValidationProvider {
         const text = document.getText();
         
         try {
-            // Get workspace root for library resolution
-            const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-            
-            // Validate using OpenSCAD compiler in a worker to avoid blocking UI
-            const result = await validateOpenSCADWithWorker(
-                document.uri.fsPath,
-                text,
-                workspaceRoot,
-                this.trace
-            );
-
-            // Process errors
-            if (!result.valid && result.errors.length > 0) {
-                result.errors.forEach(error => {
-                    const diagnostic = this.parseErrorMessage(error, document);
-                    if (diagnostic) {
-                        diagnostics.push(diagnostic);
-                    }
-                });
+            const result = await validateOpenSCAD(document.uri.fsPath, text);
+            for (const error of result.errors) {
+                diagnostics.push(this.createDiagnostic(error, document, vscode.DiagnosticSeverity.Error, text));
             }
-
-            // Process warnings
-            if (result.warnings.length > 0) {
-                result.warnings.forEach(warning => {
-                    const diagnostic = this.parseWarningMessage(warning, document);
-                    if (diagnostic) {
-                        diagnostics.push(diagnostic);
-                    }
-                });
+            for (const warning of result.warnings) {
+                diagnostics.push(this.createDiagnostic(warning, document, vscode.DiagnosticSeverity.Warning));
             }
         } catch (error) {
+            this.trace?.appendLine(`OpenSCAD validation failed: ${error instanceof Error ? error.message : String(error)}`);
             // If validation completely fails, show a general error
             const diagnostic = new vscode.Diagnostic(
                 new vscode.Range(0, 0, 0, 1),
@@ -108,101 +118,46 @@ export class OpenSCADValidationProvider {
         return fileName.endsWith('.scad');
     }
 
-    /**
-     * Parse an error message and create a diagnostic
-     * OpenSCAD error format: "ERROR: Parser error: ... in file ..., line X"
-     * or: "ERROR: ... in file ..., line X"
-     */
-    private parseErrorMessage(error: string, document: vscode.TextDocument): vscode.Diagnostic | null {
-        // Skip empty errors
-        if (!error || !error.trim()) {
-            return null;
-        }
-
-        // Try to extract line number from error message
-        // Common patterns:
-        // "ERROR: ... line 5"
-        // "line 5:"
-        // "in file input.scad, line 5"
-        const lineMatch = error.match(/line[:\s]+(\d+)/i);
-        const line = lineMatch ? Math.max(0, parseInt(lineMatch[1], 10) - 1) : 0;
-
-        // Try to extract column number if available
-        const colMatch = error.match(/column[:\s]+(\d+)/i);
-        const column = colMatch ? Math.max(0, parseInt(colMatch[1], 10) - 1) : 0;
-
-        // Get the line text to determine range
-        const lineText = document.lineAt(Math.min(line, document.lineCount - 1)).text;
-        const endColumn = column > 0 ? Math.min(column + 10, lineText.length) : lineText.length;
-
-        const range = new vscode.Range(
-            new vscode.Position(line, column),
-            new vscode.Position(line, endColumn)
-        );
-
-        // Clean up error message - remove file path and line number references
-        let message = error
-            .replace(/ERROR:\s*/i, '')
-            .replace(/in file [^,]+,?\s*/i, '')
-            .replace(/line \d+[:\s]*/i, '')
-            .trim();
-
-        // If message is empty after cleanup, use original
-        if (!message) {
-            message = error;
+    private createDiagnostic(
+        report: string,
+        document: vscode.TextDocument,
+        severity: vscode.DiagnosticSeverity,
+        sourceText?: string
+    ): vscode.Diagnostic {
+        let message = report.replace(/^(?:ERROR|WARNING):\s*/, '');
+        const location = message.match(/\s+in file \/?input\.scad,\s*line\s+(\d+)(?:,\s*column\s+(\d+))?$/i);
+        let range = new vscode.Range(0, 0, 0, 0);
+        if (location) {
+            message = message.slice(0, location.index).trimEnd();
+            const reportedLine = Number(location[1]) - 1;
+            let line = Math.max(0, Math.min(reportedLine, document.lineCount - 1));
+            let lineText = document.lineAt(line).text;
+            const closer = sourceText !== undefined && /^Parser error:\s*syntax error$/i.test(message)
+                ? findUnexpectedCloser(sourceText)
+                : undefined;
+            if (closer && closer.line === reportedLine && (!location[2] || closer.column === Number(location[2]) - 1)) {
+                range = new vscode.Range(closer.line, closer.column, closer.line, closer.column + 1);
+                message = closer.message;
+            } else if (reportedLine >= document.lineCount) {
+                // OpenSCAD can report EOF beyond the last line. Mark the last source character.
+                while (line > 0 && !lineText.trim()) {
+                    lineText = document.lineAt(--line).text;
+                }
+                const end = lineText.trimEnd().length;
+                range = new vscode.Range(line, Math.max(0, end - 1), line, end);
+            } else {
+                const start = location[2]
+                    ? Math.max(0, Math.min(Number(location[2]) - 1, lineText.length - 1))
+                    : lineText.length - lineText.trimStart().length;
+                const end = location[2] ? Math.min(start + 1, lineText.length) : lineText.trimEnd().length;
+                range = new vscode.Range(line, start, line, Math.max(start, end));
+            }
         }
 
         const diagnostic = new vscode.Diagnostic(
             range,
             message,
-            vscode.DiagnosticSeverity.Error
-        );
-        diagnostic.source = 'openscad';
-        
-        return diagnostic;
-    }
-
-    /**
-     * Parse a warning message and create a diagnostic
-     */
-    private parseWarningMessage(warning: string, document: vscode.TextDocument): vscode.Diagnostic | null {
-        // Skip empty warnings
-        if (!warning || !warning.trim()) {
-            return null;
-        }
-
-        // Try to extract line number from warning message
-        const lineMatch = warning.match(/line[:\s]+(\d+)/i);
-        const line = lineMatch ? Math.max(0, parseInt(lineMatch[1], 10) - 1) : 0;
-
-        // Try to extract column number if available
-        const colMatch = warning.match(/column[:\s]+(\d+)/i);
-        const column = colMatch ? Math.max(0, parseInt(colMatch[1], 10) - 1) : 0;
-
-        // Get the line text to determine range
-        const lineText = document.lineAt(Math.min(line, document.lineCount - 1)).text;
-        const endColumn = column > 0 ? Math.min(column + 10, lineText.length) : lineText.length;
-
-        const range = new vscode.Range(
-            new vscode.Position(line, column),
-            new vscode.Position(line, endColumn)
-        );
-
-        // Clean up warning message
-        let message = warning
-            .replace(/WARNING:\s*/i, '')
-            .replace(/in file [^,]+,?\s*/i, '')
-            .replace(/line \d+[:\s]*/i, '')
-            .trim();
-
-        if (!message) {
-            message = warning;
-        }
-
-        const diagnostic = new vscode.Diagnostic(
-            range,
-            message,
-            vscode.DiagnosticSeverity.Warning
+            severity
         );
         diagnostic.source = 'openscad';
         

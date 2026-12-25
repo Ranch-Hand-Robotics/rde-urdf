@@ -12,6 +12,7 @@ import * as z from 'zod';
 import { tracing } from './extension';
 import express, { type Application, type Request, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
+import type { Server } from 'node:http';
 import {urdfManager} from "./extension";
 import { generateOpenSCADLibrariesDocumentation, convertLibrariesDocumentationToMarkdown, validateOpenSCAD } from './openscad';
 
@@ -28,7 +29,7 @@ export class UrdfMcpServer {
   private transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
   private isRunning = false;
   private port: number;
-  private httpServer: any;
+  private httpServer: Server | null = null;
 
   constructor(port: number = 3005) {
     this.port = port;
@@ -129,8 +130,7 @@ export class UrdfMcpServer {
           const ext = path.extname(filename).toLowerCase();
           if (ext === '.scad') {
             try {
-              const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-              const validationResult = await validateOpenSCAD(filename, undefined, workspaceRoot);
+              const validationResult = await validateOpenSCAD(filename);
               
               if (!validationResult.valid && validationResult.errors.length > 0) {
                 // Return detailed OpenSCAD compilation errors
@@ -421,8 +421,7 @@ export class UrdfMcpServer {
           const ext = path.extname(filename).toLowerCase();
           if (ext === '.scad') {
             try {
-              const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-              const validationResult = await validateOpenSCAD(filename, undefined, workspaceRoot);
+              const validationResult = await validateOpenSCAD(filename);
               
               if (!validationResult.valid && validationResult.errors.length > 0) {
                 // Return detailed OpenSCAD compilation errors
@@ -538,11 +537,8 @@ export class UrdfMcpServer {
           } as any;
         }
 
-        // Get workspace root for library resolution
-        const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-
         // Validate the OpenSCAD file
-        const result = await validateOpenSCAD(fileUri.fsPath, content, workspaceRoot);
+        const result = await validateOpenSCAD(fileUri.fsPath, content);
 
         tracing.appendLine(`MCP Server: Validation complete. Valid: ${result.valid}, Errors: ${result.errors.length}, Warnings: ${result.warnings.length}`);
 
@@ -771,28 +767,35 @@ export class UrdfMcpServer {
     }
 
     try {
-      // Start the Express HTTP server and wait until the port is actually bound.
-      // This avoids a startup race where clients attempt the first MCP request
-      // before the listener is ready, which surfaces as "fetch failed".
-      this.httpServer = await new Promise<any>((resolve, reject) => {
-        const server = this.app.listen(this.port);
-
-        const onListening = () => {
-          server.off('error', onError);
-          resolve(server);
-        };
-
-        const onError = (err: unknown) => {
-          server.off('listening', onListening);
-          reject(err);
-        };
-
-        server.once('listening', onListening);
-        server.once('error', onError);
-      });
-
-      this.isRunning = true;
-      tracing.appendLine(`URDF MCP Server started on port ${this.port}`);
+      const lastPort = Math.min(this.port + 99, 65535);
+      for (let port = this.port; port <= lastPort; port++) {
+        try {
+          this.httpServer = await new Promise<Server>((resolve, reject) => {
+            const server = this.app.listen(port);
+            const onListening = () => {
+              server.off('error', onError);
+              resolve(server);
+            };
+            const onError = (error: Error) => {
+              server.off('listening', onListening);
+              reject(error);
+            };
+            server.once('listening', onListening);
+            server.once('error', onError);
+          });
+        } catch (error) {
+          if (!(error instanceof Error) || !('code' in error) || error.code !== 'EADDRINUSE') {
+            throw error;
+          }
+          tracing.appendLine(`MCP port ${port} is in use; ${port < lastPort ? 'trying next port' : 'no more ports to try'}.`);
+          continue;
+        }
+        this.port = port;
+        this.isRunning = true;
+        tracing.appendLine(`URDF MCP Server started at http://localhost:${port}/mcp`);
+        return;
+      }
+      throw new Error(`No available MCP port in range ${this.port}-${lastPort}`);
     } catch (error) {
       const message = `Failed to start MCP server: ${error instanceof Error ? error.message : String(error)}`;
       tracing.appendLine(message);
@@ -819,9 +822,10 @@ export class UrdfMcpServer {
       this.transports = {};
 
       // Stop the HTTP server
-      if (this.httpServer) {
+      const server = this.httpServer;
+      if (server) {
         await new Promise<void>((resolve, reject) => {
-          this.httpServer.close((err: any) => {
+          server.close(err => {
             if (err) {
               reject(err);
             } else {

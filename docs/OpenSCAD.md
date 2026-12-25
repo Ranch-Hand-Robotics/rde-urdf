@@ -263,7 +263,7 @@ debugMode = true;
 
 ### Warnings
 
-The Customizer panel displays a **Warnings** section listing any variables that were skipped. Common reasons include:
+When the Customizer has warnings, a warning icon appears next to its title. Hover over it for a reminder to open **Output → URDF Editor**, where the warning details and available line numbers are logged. Common reasons include:
 - The value is a computed expression (e.g. `m = round(number_of_planets)`)
 - The literal type is not supported by the Customizer parser
 
