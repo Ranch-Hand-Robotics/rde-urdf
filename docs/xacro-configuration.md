@@ -16,6 +16,18 @@ The URDF Editor extension supports passing arguments and environment variables t
 ### Location
 `.vscode/xacro.json` in your workspace root
 
+### Schema and Autocomplete
+
+The extension bundles a JSON schema that VS Code automatically applies to `.vscode/xacro.json`. You don't need to add a `$schema` field or download anything.
+
+In an empty file, press **Ctrl+Space** and select **Xacro configuration** to insert a starter template. VS Code suggests `version`, `args`, and `env` and flags invalid values. To fill in the actual argument and environment variable names from your model, choose **Yes** when the preview offers to create the config.
+
+To add another entry, type a comma after the previous entry, then press **Ctrl+Space** on a new line inside the outer braces and select **New Xacro file entry**. Replace the selected `robot.xacro` with a workspace-relative path or a glob such as `**/*.xacro`. Press **Tab** to move through `args` and `env`.
+
+For an entry pointing to a specific `.xacro` file, press **Ctrl+Space** inside `args` or `env` to suggest names found in that file. Selecting a name inserts its literal `<xacro:arg>` default or `$(optenv ...)` fallback when available, so you can keep it or type a different value. Names without a literal default start with an empty value. After an existing value, add a comma before requesting more suggestions. Glob entries and names found only in included files must be filled in manually.
+
+To check that the schema is active, put the cursor inside an empty file entry (`"robot.xacro": { }`) and press **Ctrl+Space**. You should see `args` and `env`. If not, check that the file is in **JSON** language mode and run **Developer: Reload Window** in the window running the updated extension.
+
 ### Structure
 
 ```json
@@ -47,8 +59,42 @@ The URDF Editor extension supports passing arguments and environment variables t
   - Can be absolute paths
   - Can use `${workspaceFolder}` variable
   - Supports wildcards: `**/*.xacro`, `robot_*.xacro`, etc.
-- **args**: Object mapping argument names to values
-- **env**: Object mapping environment variable names to values
+- **args**: Object mapping argument names to strings, numbers, or booleans
+- **env**: Object mapping environment variable names to strings
+
+### Try the Sample Workspace
+
+Open `src/test/testdata` **as the workspace folder** so `${workspaceFolder}` points to the folder containing the sample models. Save the following as `.vscode/xacro.json` in that folder:
+
+```json
+{
+  "version": "1.0.0",
+  "${workspaceFolder}/robot_with_args_and_env.xacro": {
+    "args": {
+      "robot_name": "hello_from_vscode",
+      "base_length": "1.0",
+      "base_width": "1.0"
+    },
+    "env": {
+      "ROBOT_PREFIX": "qa"
+    }
+  },
+  "${workspaceFolder}/robot_with_args.xacro": {
+    "args": {
+      "robot_name": "hello_from_vscode_with_args",
+      "base_length": ".5",
+      "base_width": ".5"
+    },
+    "env": {
+      "ROBOT_PREFIX": "qa2"
+    }
+  }
+}
+```
+
+Preview `robot_with_args_and_env.xacro`, then change `base_length` from `"1.0"` to `"2.0"` and save. The box stretches along X. Hover over `$(arg base_length)` to see `2.0` and the gear icon indicating that it came from the config.
+
+The second entry shows how to configure another file independently. `robot_with_args.xacro` uses `robot_name` and `base_size`, so change `base_size` (not `base_length` or `base_width`) to resize its box.
 
 ## How It Works
 
@@ -63,6 +109,10 @@ When you preview a Xacro file, the extension:
 5. If any are found and no config exists, prompts user to create one
 
 > **Note:** Files included via `$(find package_name)` cannot be scanned during this detection phase because package paths are resolved later during Xacro parsing. If important arguments or environment variables are only declared in such included files, they may not be auto-detected. In that case, manually add the required `args` and `env` entries for the affected Xacro files to your `.vscode/xacro.json` configuration.
+### Check Values in the Editor
+
+After saving `.vscode/xacro.json`, hover over an argument, environment variable, or a property that uses one to check its value without opening a preview. See [Xacro Argument and Environment Values](./IntelliSense.md#xacro-argument-and-environment-values) for an example.
+
 ### Processing Phase
 
 During Xacro processing:

@@ -14,6 +14,7 @@ import { OpenSCADValidationProvider } from './openscadValidation';
 import { Viewer3DProvider } from './3DViewerProvider';
 import * as agents from './agents';
 import { registerOpenSCADExportCommands } from './openscadExport';
+import { provideXacroConfigCompletion } from './xacroConfigCompletion';
 
 export var tracing: vscode.OutputChannel = vscode.window.createOutputChannel("URDF Editor");
 
@@ -195,6 +196,15 @@ export async function activate(context: vscode.ExtensionContext) {
     '<', '"', '{' // Trigger characters
   );
   context.subscriptions.push(urdfCompletionProvider);
+
+  const xacroConfigPattern = '**/.vscode/xacro.json';
+  context.subscriptions.push(vscode.languages.registerCompletionItemProvider(
+    [
+      { language: 'json', scheme: 'file', pattern: xacroConfigPattern },
+      { language: 'jsonc', scheme: 'file', pattern: xacroConfigPattern },
+    ],
+    { provideCompletionItems: provideXacroConfigCompletion },
+  ));
 
   // Register hover provider for URDF/Xacro
   const urdfHoverProvider = vscode.languages.registerHoverProvider(

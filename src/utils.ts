@@ -654,34 +654,11 @@ export async function processXacro(filename: string, resolvePackagesFxn: (packag
           
           const envName = args[0] as string;
           const defaultValue = args.length > 1 ? args.slice(1).join("") : "";
-          
-          // Check configuration first
-          if (fileConfig?.env && fileConfig.env[envName] !== undefined && fileConfig.env[envName] !== "") {
-            return fileConfig.env[envName];
-          }
-          
-          // Then check actual environment
-          if (process.env[envName] !== undefined) {
-            return process.env[envName]!;
-          }
-          
-          // Return default value
-          return defaultValue;
+          return xacroConfig.resolveXacroEnvironment(fileConfig, envName) ?? defaultValue;
         },
 
         env: (envName: string): string => {
-          // Check configuration first
-          if (fileConfig?.env && fileConfig.env[envName] !== undefined && fileConfig.env[envName] !== "") {
-            return fileConfig.env[envName];
-          }
-          
-          // Then check actual environment
-          if (process.env[envName] !== undefined) {
-            return process.env[envName]!;
-          }
-          
-          // Return empty string if not found
-          return "";
+          return xacroConfig.resolveXacroEnvironment(fileConfig, envName) ?? "";
         }
       };
 

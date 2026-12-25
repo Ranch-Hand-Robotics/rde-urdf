@@ -162,22 +162,16 @@ Hover over xacro property references to see their values:
 ```
 
 **Hover on `${box_color}` shows:**
-```xml
-<xacro:property name="box_color" value="0.8 0.2 0.2 1.0"/>
-```
-
-**Xacro Property**
 
 Value: `0.8 0.2 0.2 1.0`
 
 **Features:**
-- Shows property definition with full XML syntax
-- Displays the current value
+- Shows the property's declared value with supported substitutions expanded
 - Works with properties defined in the same file
 - **Searches included files** via `<xacro:include>` statements
 - Supports `$(find package_name)` syntax for ROS packages
 - Shows source file name when property is from an included file
-- Handles property expressions like `${length/2}` or `${width*2}`
+- For expressions like `${length/2}`, shows the value of `length` and the expression without doing the calculation
 - Hover anywhere within the `${property_name}` syntax
 
 **Example with included file:**
@@ -194,6 +188,21 @@ Value: `0.8 0.2 0.2 1.0`
   </visual>
 </link>
 ```
+
+### Xacro Argument and Environment Values
+
+Hover over `$(arg name)`, `$(env NAME)`, or `$(optenv NAME fallback)` to see its value. This also works when the substitution is in the declaration of a property you hover over.
+
+For example, if `.vscode/xacro.json` sets `base_width` to `"0.6"` for your model:
+
+```xml
+<xacro:property name="width" value="$(arg base_width)"/>
+<box size="${width} ${width} 0.1"/>
+```
+
+Hovering over either `$(arg base_width)` or `${width}` shows `0.6`. Save changes to `.vscode/xacro.json` and hover again to see the new value. See [Xacro Configuration](./xacro-configuration.md) for setup.
+
+A gear icon and **Uses overrides from `.vscode/xacro.json`** appear when the displayed value uses a config override. The label does not appear for local defaults or values from the environment.
 
 ### OpenSCAD Documentation
 

@@ -6,6 +6,48 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { tracing } from './extension';
+import { findConfigForFile, getConfiguredXacroEnvironment, getXacroArgumentDeclarations, loadXacroConfig, resolveXacroEnvironment } from './xacroConfig';
+
+const substitutionPattern = /(?<!\$)\$\((arg|env|optenv)\s+([\w-]+)(?:[ \t]+([^()\r\n]*?))?\)/g;
+
+interface HoverValue {
+    value: string;
+    usesConfig: boolean;
+}
+
+async function expandHoverSubstitutions(value: string, document: vscode.TextDocument): Promise<HoverValue> {
+    if (value.matchAll(substitutionPattern).next().done) {
+        return { value, usesConfig: false };
+    }
+    const config = findConfigForFile(document.uri.fsPath, await loadXacroConfig());
+    let defaults: ReturnType<typeof getXacroArgumentDeclarations> | undefined;
+    let usesConfig = false;
+    const expanded = value.replace(substitutionPattern, (reference, command: string, name: string, fallback?: string) => {
+        if (command !== 'arg') {
+            const configured = getConfiguredXacroEnvironment(config, name);
+            usesConfig ||= configured !== undefined;
+            return configured ?? resolveXacroEnvironment(null, name) ??
+                (command === 'optenv' ? fallback?.trim().split(/\s+/).join('') ?? '' : reference);
+        }
+        const configured = config?.args && Object.prototype.hasOwnProperty.call(config.args, name) ? config.args[name] : undefined;
+        if (configured != null) {
+            usesConfig = true;
+            return String(configured);
+        }
+        defaults ??= getXacroArgumentDeclarations(document.getText());
+        return defaults.get(name) ?? reference;
+    });
+    return { value: expanded, usesConfig };
+}
+
+function createHoverValueMarkdown({ value, usesConfig }: HoverValue): vscode.MarkdownString {
+    const markdown = new vscode.MarkdownString('Value:\n\n', true);
+    markdown.appendCodeblock(value === '' ? '""' : value);
+    if (usesConfig) {
+        markdown.appendMarkdown('\n\n$(settings-gear) Uses overrides from `.vscode/xacro.json`.');
+    }
+    return markdown;
+}
 
 // URDF elements with full signatures
 const urdfElements = [
@@ -195,6 +237,19 @@ export class URDFXacroHoverProvider implements vscode.HoverProvider {
             return propertyHover;
         }
 
+        for (const match of line.matchAll(substitutionPattern)) {
+            const start = match.index;
+            const end = start + match[0].length;
+            if (position.character < start || position.character >= end) {
+                continue;
+            }
+            const value = await expandHoverSubstitutions(match[0], document);
+            if ((!value.usesConfig && value.value === match[0]) || token.isCancellationRequested) {
+                return undefined;
+            }
+            return new vscode.Hover(createHoverValueMarkdown(value), new vscode.Range(position.line, start, position.line, end));
+        }
+
         const range = document.getWordRangeAtPosition(position, /[\w:]+/);
         if (!range) {
             return undefined;
@@ -338,8 +393,7 @@ export class URDFXacroHoverProvider implements vscode.HoverProvider {
         // Find the property definition in the document and included files
         const propertyInfo = await this.findPropertyDefinition(document, basePropertyName);
         if (propertyInfo) {
-            const markdown = new vscode.MarkdownString();
-            markdown.appendMarkdown(`Value: \`${propertyInfo.value}\``);
+            const markdown = createHoverValueMarkdown(await expandHoverSubstitutions(propertyInfo.value, document));
             
             if (propertyName !== basePropertyName) {
                 markdown.appendMarkdown(`\n\nUsed in expression: \`${propertyName}\``);

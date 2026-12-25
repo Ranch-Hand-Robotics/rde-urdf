@@ -19,6 +19,16 @@ export interface XacroFileConfig {
     env?: { [key: string]: string };
 }
 
+export function getConfiguredXacroEnvironment(config: XacroFileConfig | null, name: string): string | undefined {
+    const env = config?.env;
+    const configured = env && Object.prototype.hasOwnProperty.call(env, name) ? env[name] : undefined;
+    return configured === '' ? undefined : configured;
+}
+
+export function resolveXacroEnvironment(config: XacroFileConfig | null, name: string): string | undefined {
+    return getConfiguredXacroEnvironment(config, name) ?? process.env[name];
+}
+
 /**
  * Root configuration structure matching the spec
  */
@@ -133,21 +143,28 @@ export function findConfigForFile(filePath: string, config: XacroConfig | null):
     return null;
 }
 
-/**
- * Detects if a file contains xacro:arg or $(arg ...) or $(env ...) or $(optenv ...) references
- */
-export function detectArgumentsAndEnv(content: string): { hasArgs: boolean; hasEnv: boolean; argNames: string[]; envNames: string[] } {
-    const argNames: string[] = [];
-    const envNames: string[] = [];
-
-    // Detect xacro:arg declarations
-    const argPattern = /<xacro:arg\s+name="([^"]+)"/g;
-    let match;
-    while ((match = argPattern.exec(content)) !== null) {
-        if (!argNames.includes(match[1])) {
-            argNames.push(match[1]);
+export function getXacroArgumentDeclarations(content: string): Map<string, string | undefined> {
+    const declarations = new Map<string, string | undefined>();
+    const source = content.replace(/<!--[\s\S]*?-->/g, '');
+    for (const [, attributes] of source.matchAll(/<xacro:arg\s+([^<>]*)>/g)) {
+        const fields = new Map([...attributes.matchAll(/([\w:-]+)\s*=\s*(["'])([\s\S]*?)\2/g)]
+            .map(([, key, , value]) => [key, value]));
+        const name = fields.get('name');
+        const value = fields.get('default');
+        if (name && (!declarations.has(name) || value !== undefined)) {
+            declarations.set(name, value);
         }
     }
+    return declarations;
+}
+
+export function detectArgumentsAndEnv(content: string) {
+    const declarations = getXacroArgumentDeclarations(content);
+    content = content.replace(/<!--[\s\S]*?-->/g, '');
+    const argNames = [...declarations.keys()];
+    const envNames: string[] = [];
+    const envDefaults = new Map<string, string | undefined>();
+    let match;
 
     // Detect $(arg name) usage
     const argUsagePattern = /\$\(arg\s+([a-zA-Z0-9_-]+)\)/g;
@@ -166,18 +183,23 @@ export function detectArgumentsAndEnv(content: string): { hasArgs: boolean; hasE
     }
 
     // Detect $(optenv name default) usage
-    const optenvPattern = /\$\(optenv\s+([a-zA-Z0-9_-]+)(?:\s+[^)]+)?\)/g;
+    const optenvPattern = /\$\(optenv\s+([a-zA-Z0-9_-]+)(?:\s+([^)]+))?\)/g;
     while ((match = optenvPattern.exec(content)) !== null) {
-        if (!envNames.includes(match[1])) {
-            envNames.push(match[1]);
+        const [, name, fallback] = match;
+        if (!envNames.includes(name)) {
+            envNames.push(name);
         }
+        const value = fallback?.trim().split(/\s+/).join('');
+        envDefaults.set(name, envDefaults.has(name) && envDefaults.get(name) !== value ? undefined : value);
     }
 
     return {
         hasArgs: argNames.length > 0,
         hasEnv: envNames.length > 0,
         argNames,
-        envNames
+        envNames,
+        argDefaults: declarations,
+        envDefaults,
     };
 }
 
