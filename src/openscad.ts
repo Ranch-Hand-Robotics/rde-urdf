@@ -6,6 +6,10 @@
  */
 
 import * as impl from '@ranchhandrobotics/babylon_ros/openscad';
+import { parseOpenSCADCustomizer } from '@ranchhandrobotics/babylon_ros';
+import { existsSync, promises as fs } from 'fs';
+import * as path from 'path';
+import { compileOpenSCAD } from './openscadCompiler';
 
 export type OpenSCADCustomizerValue = string | number | boolean | number[];
 
@@ -91,10 +95,6 @@ export const getAllOpenSCADLibraryPaths = impl.getAllOpenSCADLibraryPaths as (
   workspaceRoot?: string,
   scadFilePathOrConfiguredPaths?: string[] | string,
 ) => Promise<string[]>;
-export const convertOpenSCAD = impl.convertOpenSCAD as (
-  scadFilePath: string,
-  trace: any,
-) => Promise<string | null>;
 export const convertOpenSCADCancellable = impl.convertOpenSCADCancellable as (
   scadFilePath: string,
   trace: any,
@@ -143,17 +143,17 @@ export const generateAndSaveLibrariesDocumentation = impl.generateAndSaveLibrari
   outputPath: string,
   workspaceRoot?: string,
 ) => Promise<void>;
-export const validateOpenSCAD = impl.validateOpenSCAD as (
+export async function validateOpenSCAD(
   scadFilePath: string,
   scadContent?: string,
-  workspaceRoot?: string,
-) => Promise<OpenSCADValidationResult>;
-export const validateOpenSCADWithWorker = impl.validateOpenSCADWithWorker as (
-  scadFilePath: string,
-  scadContent: string,
-  workspaceRoot?: string,
-  trace?: any,
-) => Promise<OpenSCADValidationResult>;
-export const parseOpenSCADCustomizerVariables = impl.parseOpenSCADCustomizerVariables as (
+): Promise<OpenSCADValidationResult> {
+  const bundledRuntime = path.join(__dirname, 'openscad-wasm');
+  const wasmDirectory = existsSync(bundledRuntime)
+    ? bundledRuntime
+    : path.resolve(__dirname, '..', '..', 'dist', 'openscad-wasm');
+  const content = scadContent ?? await fs.readFile(scadFilePath, 'utf8');
+  return compileOpenSCAD(wasmDirectory, content, scadFilePath);
+}
+export const parseOpenSCADCustomizerVariables: (
   scadText: string,
-) => OpenSCADCustomizerParseResult;
+) => OpenSCADCustomizerParseResult = parseOpenSCADCustomizer;

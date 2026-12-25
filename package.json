@@ -408,7 +408,9 @@
         "urdf-editor.mcpServerPort": {
           "type": "integer",
           "default": 3005,
-          "description": "(Preview) The port to use for the MCP Server."
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "(Preview) Preferred MCP server port. If it is in use, the extension tries the next ports."
         },
         "urdf-editor.OpenSCADLibraryPaths": {
           "type": "array",

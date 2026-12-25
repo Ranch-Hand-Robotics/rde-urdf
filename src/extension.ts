@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import * as net from 'net';
 import URDFPreviewManager from "./previewManager";
 import WebXRPreviewManager from "./webXRPreviewManager";
 import * as util from "./utils";
@@ -25,122 +24,79 @@ export var urdfManager: URDFPreviewManager | null = null;
 export var urdfXRManager: WebXRPreviewManager | null = null;
 var viewProvider: Viewer3DProvider | null = null;
 var mcpServer: UrdfMcpServer | null = null;
+let mcpTransition = Promise.resolve();
+let mcpDefinitionsChanged: vscode.EventEmitter<void> | undefined;
 
-/**
- * Find an available port by probing for open ports
- * @param startPort Starting port to check (default: 3005)
- * @param maxAttempts Maximum number of ports to try (default: 100)
- * @returns Promise that resolves to an available port number
- */
-async function findAvailablePort(startPort: number = 3005, maxAttempts: number = 100): Promise<number> {
-  for (let port = startPort; port < startPort + maxAttempts; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
-  }
-  throw new Error(`No available port found in range ${startPort}-${startPort + maxAttempts - 1}`);
-}
-
-/**
- * Check if a port is available
- * @param port Port number to check
- * @returns Promise that resolves to true if port is available
- */
-function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = net.createServer();
-    
-    server.once('error', (err: any) => {
-      if (err.code === 'EADDRINUSE') {
-        resolve(false); // Port is in use
-      } else {
-        resolve(false); // Other error, assume not available
+function changeMcpState(action: 'start' | 'stop', manual = false): Promise<void> {
+  mcpTransition = mcpTransition.then(async () => {
+    try {
+      if (action === 'start' && !mcpServer) {
+        const port = vscode.workspace.getConfiguration('urdf-editor').get<number>('mcpServerPort', 3005);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          throw new Error('urdf-editor.mcpServerPort must be an integer from 1 to 65535.');
+        }
+        const server = new UrdfMcpServer(port);
+        await server.start();
+        mcpServer = server;
+        mcpDefinitionsChanged?.fire();
+      } else if (action === 'stop' && mcpServer) {
+        await mcpServer.stop();
+        mcpServer = null;
+        mcpDefinitionsChanged?.fire();
       }
-    });
-    
-    server.once('listening', () => {
-      server.close();
-      resolve(true); // Port is available
-    });
-    
-    server.listen(port, '127.0.0.1');
+      if (manual) {
+        const status = mcpServer?.getStatus();
+        void vscode.window.showInformationMessage(status
+          ? `URDF MCP server is running on port ${status.port}.`
+          : 'URDF MCP server is stopped.');
+      }
+    } catch (error) {
+      const message = `Failed to ${action} URDF MCP server: ${error instanceof Error ? error.message : String(error)}`;
+      tracing.appendLine(message);
+      if (manual) {
+        void vscode.window.showErrorMessage(message);
+      }
+    }
   });
+  return mcpTransition;
 }
 
-async function startMcpServer(context: vscode.ExtensionContext): Promise<void> {
-  if (mcpServer && mcpServer.getStatus().isRunning) {
-    return; // Already running
+function registerMcpProvider(context: vscode.ExtensionContext): void {
+  if (!vscode.lm?.registerMcpServerDefinitionProvider || !vscode.McpHttpServerDefinition) {
+    return;
   }
 
+  const changes = new vscode.EventEmitter<void>();
+  context.subscriptions.push(changes);
   try {
-    // Find an available port starting from 3005
-    const port = await findAvailablePort(3005);
-    tracing.appendLine(`Found available port for MCP server: ${port}`);
-    
-    mcpServer = new UrdfMcpServer(port);
-    await mcpServer.start();
-    tracing.appendLine(`MCP Server started on port ${port}`);
-
-    // Check if the MCP API is available (only in VS Code, not Cursor)
-    if ('lm' in vscode && vscode.lm && 'registerMcpServerDefinitionProvider' in vscode.lm) {
-      try {
-        // Use type assertion to handle the API that might not be available in all environments
-        const lm = vscode.lm as any;
-        context.subscriptions.push(lm.registerMcpServerDefinitionProvider('URDF', {
-          provideMcpServerDefinitions: async () => {
-            let output: any[] = [];
-
-            // Use the configured port for the MCP server
-            // Note: McpHttpServerDefinition might not be available in all environments
-            if ('McpHttpServerDefinition' in vscode) {
-              const McpHttpServerDefinition = (vscode as any).McpHttpServerDefinition;
-              output.push( 
-                new McpHttpServerDefinition(
-                  "URDF",
-                  vscode.Uri.parse(`http://localhost:${port}/mcp`)
-                )
-              );
-            }
-
-            return output;
-          }
-        }));
-      } catch (error) {
-        tracing.appendLine(`Failed to register MCP server definition provider: ${error instanceof Error ? error.message : String(error)}`);
+    context.subscriptions.push(vscode.lm.registerMcpServerDefinitionProvider('URDF', {
+      onDidChangeMcpServerDefinitions: changes.event,
+      provideMcpServerDefinitions: () => {
+        const status = mcpServer?.getStatus();
+        return status?.isRunning
+          ? [new vscode.McpHttpServerDefinition('URDF', vscode.Uri.parse(`http://localhost:${status.port}/mcp`))]
+          : [];
       }
-    }
+    }));
+    mcpDefinitionsChanged = changes;
   } catch (error) {
-    tracing.appendLine(`Failed to auto-start MCP server: ${error instanceof Error ? error.message : String(error)}`);
-  }
-}
-
-async function stopMcpServer(): Promise<void> {
-  if (!mcpServer || !mcpServer.getStatus().isRunning) {
-    return; // Not running
-  }
-
-  try {
-    await mcpServer.stop();
-    mcpServer = null;
-    tracing.appendLine('MCP Server stopped automatically with last preview');
-  } catch (error) {
-    tracing.appendLine(`Failed to auto-stop MCP server: ${error instanceof Error ? error.message : String(error)}`);
+    tracing.appendLine(`Failed to register MCP server definition provider: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 /**
  * Check if workspace contains URDF/Xacro/OpenSCAD files and start MCP server if found
  */
-async function checkAndStartMcpServer(context: vscode.ExtensionContext): Promise<void> {
+async function checkAndStartMcpServer(): Promise<void> {
   try {
     // Search for URDF, Xacro, or OpenSCAD files in the workspace
     const urdfFiles = await vscode.workspace.findFiles('**/*.{urdf,xacro,scad}', '**/node_modules/**', 1);
     
     if (urdfFiles.length > 0) {
       tracing.appendLine('Found URDF/Xacro/OpenSCAD files in workspace, starting MCP server');
-      await startMcpServer(context);
+      await changeMcpState('start');
     } else {
-      tracing.appendLine('No URDF/Xacro/OpenSCAD files found in workspace, MCP server will start on first preview');
+      tracing.appendLine('No URDF/Xacro/OpenSCAD files found in workspace. Use URDF: Start MCP Server to start it manually.');
     }
   } catch (error) {
     tracing.appendLine(`Failed to check for files and start MCP server: ${error instanceof Error ? error.message : String(error)}`);
@@ -199,7 +155,12 @@ export async function activate(context: vscode.ExtensionContext) {
   );
 
   // Start MCP server if URDF/Xacro/OpenSCAD files exist in workspace
-  checkAndStartMcpServer(context);
+  registerMcpProvider(context);
+  context.subscriptions.push(
+    vscode.commands.registerCommand('urdf-editor.startMcpServer', () => changeMcpState('start', true)),
+    vscode.commands.registerCommand('urdf-editor.stopMcpServer', () => changeMcpState('stop', true))
+  );
+  void checkAndStartMcpServer();
 
   // Register OpenSCAD IntelliSense completion provider
   const openscadCompletionProvider = vscode.languages.registerCompletionItemProvider(
@@ -485,7 +446,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 export async function deactivate() {
   // Stop MCP server when extension deactivates
-  await stopMcpServer();
+  await changeMcpState('stop');
   
   // Dispose of preview managers
   if (urdfManager) {

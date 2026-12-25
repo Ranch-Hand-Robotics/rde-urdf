@@ -612,6 +612,11 @@ export default class URDFPreview
                 font-weight: 600;
                 }
 
+                #customizerWarningIndicator {
+                margin-left: 6px;
+                color: var(--vscode-editorWarning-foreground, #cca700);
+                }
+
                 #customizerToolbar {
                 padding: 8px 10px;
                 display: grid;
@@ -665,15 +670,6 @@ export default class URDFPreview
                 color: var(--vscode-input-foreground, #cccccc);
                 border: 1px solid var(--vscode-input-border, #3c3c3c);
                 padding: 4px 6px;
-                }
-
-                #customizerWarnings {
-                padding: 8px 10px;
-                border-top: 1px solid var(--vscode-panel-border, #3c3c3c);
-                max-height: 120px;
-                overflow-y: auto;
-                font-size: 12px;
-                color: var(--vscode-editorWarning-foreground, #cca700);
                 }
 
                                 #openscadErrorOverlay {
@@ -840,7 +836,12 @@ export default class URDFPreview
                         </div>
                     </div>
                     <aside id="customizerPane" aria-label="OpenSCAD Customizer">
-                        <div id="customizerHeader">OpenSCAD Customizer</div>
+                        <div id="customizerHeader">
+                            OpenSCAD Customizer
+                            <span id="customizerWarningIndicator" hidden tabindex="0" role="img"
+                                title="Customizer warnings: see URDF Editor in the Output panel."
+                                aria-label="Customizer warnings: see URDF Editor in the Output panel.">&#9888;</span>
+                        </div>
                         <div id="customizerToolbar">
                             <label style="display:flex;align-items:center;gap:6px;font-size:12px;">
                                 <input id="customizerAutoPreview" type="checkbox" checked />
@@ -858,7 +859,6 @@ export default class URDFPreview
                             <input id="customizerProfileFile" type="file" accept=".json,application/json" hidden />
                         </div>
                         <div id="customizerVariables"></div>
-                        <div id="customizerWarnings"></div>
                     </aside>
                 </div>
                 <script type="module" nonce="${nonce}" src="${webviewUriBabylon}"></script>

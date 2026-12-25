@@ -5,6 +5,11 @@ All notable changes to the "urdf-editor" extension will be documented in this fi
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
 ## [Unreleased]
+### Fixed
+- Restore the MCP Start and Stop commands and retry startup on the next port when a bind fails because the port is occupied.
+- Show OpenSCAD compiler errors and warnings at their reported source locations instead of a generic first-line error.
+- Fixed OpenSCAD validation calling a removed dependency export and URDF/Xacro validation using unsupported XML parser options.
+
 ### Added
 - **Real-time URDF/Xacro Validation**: Comprehensive inline error highlighting and diagnostics
   - XML syntax validation with precise line/column error reporting
