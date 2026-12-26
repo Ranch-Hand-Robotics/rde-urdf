@@ -443,7 +443,7 @@ function clear3DFile() {
   currentRobotScene.currentRobot = undefined;
 }
 
-async function apply3DFile(filename: string) {
+async function apply3DFile(filename: string, stlAutoScale?: boolean, reframe = false) {
   if (currentRobotScene === undefined) {
     return;
   }
@@ -470,21 +470,74 @@ async function apply3DFile(filename: string) {
       const lowerFilename = cleanFilename.toLowerCase();
 
       let scale = BABYLON.Vector3.One();
-      if (lowerFilename.endsWith('.stl') || lowerFilename.endsWith('.glb') || lowerFilename.endsWith('.gltf')) {
-        // OpenSCAD exports STL/GLB in mm, while the robot scene is in meters.
+      if (lowerFilename.endsWith('.glb') || lowerFilename.endsWith('.gltf')) {
+        // OpenSCAD exports GLB in mm, while the robot scene is in meters.
         scale = new BABYLON.Vector3(0.001, 0.001, 0.001);
       }
 
       const mesh = new urdf.Mesh(filename, scale);
       mesh.setLoadCompleteCallback(() => {
+        let usesMillimeters = lowerFilename.endsWith('.glb') || lowerFilename.endsWith('.gltf');
+        let stlScale = 1;
+        if (lowerFilename.endsWith('.stl') && mesh.meshes?.length && mesh.transform) {
+          if (stlAutoScale === undefined) {
+            // OpenSCAD previews keep their existing scale-down rule.
+            const MM_DETECTION_THRESHOLD = 1.0;
+            let maxHalfExtent = 0;
+            for (const part of mesh.meshes) {
+              part.computeWorldMatrix(true);
+              const ext = part.getBoundingInfo().boundingBox.extendSizeWorld;
+              maxHalfExtent = Math.max(maxHalfExtent, Math.abs(ext.x), Math.abs(ext.y), Math.abs(ext.z));
+            }
+            usesMillimeters = maxHalfExtent > MM_DETECTION_THRESHOLD;
+            if (usesMillimeters) {
+              stlScale = 0.001;
+            }
+            vscode?.postMessage({
+              command: "trace",
+              text: usesMillimeters
+                ? `STL auto-scale: file is in millimeters (max half-extent ${maxHalfExtent.toFixed(3)} units), applying 0.001 scale factor`
+                : `STL auto-scale: file is already in meters (max half-extent ${maxHalfExtent.toFixed(3)} units), no scale factor applied`,
+            });
+          } else {
+            let min = new BABYLON.Vector3(Infinity, Infinity, Infinity);
+            let max = new BABYLON.Vector3(-Infinity, -Infinity, -Infinity);
+            for (const part of mesh.meshes) {
+              part.computeWorldMatrix(true);
+              const bounds = part.getBoundingInfo().boundingBox;
+              min = BABYLON.Vector3.Minimize(min, bounds.minimumWorld);
+              max = BABYLON.Vector3.Maximize(max, bounds.maximumWorld);
+            }
+            const size = max.subtract(min);
+            const maxDimension = Math.max(size.x, size.y, size.z);
+            if (stlAutoScale && maxDimension > 0 && maxDimension < 0.001) {
+              stlScale = 1000;
+            }
+            const scaleLabel = !stlAutoScale ? 'Auto scale: off' : stlScale === 1 ? 'Auto scale: unchanged' : `Auto scale: x${stlScale}`;
+            const dimensions = [size.x, size.y, size.z].map(value => Number((value * stlScale).toPrecision(4)));
+            const sizeLabel = `${dimensions.join(' × ')} m (X/Y/Z) | ${scaleLabel}`;
+            vscode?.postMessage({ command: "trace", text: `STL auto-scale: ${sizeLabel}` });
+          }
+          if (stlScale !== 1) {
+            mesh.transform.scaling.setAll(stlScale);
+            mesh.transform.computeWorldMatrix(true);
+            for (const part of mesh.meshes) {
+              part.computeWorldMatrix(true);
+            }
+          }
+        }
+
         currentRobotScene?.frameModel();
+        if (reframe) {
+          currentRobotScene?.resetCamera();
+        }
 
         // OpenSCAD standalone meshes are often small (mm -> m scaling). Keep
         // camera close enough that debug modifier geometry (# / %) is clearly visible.
         // Apply this only on first load to avoid resetting user zoom on refresh.
         if (currentRobotScene?.camera &&
             !hadExistingRobot &&
-            (lowerFilename.endsWith('.stl') || lowerFilename.endsWith('.glb') || lowerFilename.endsWith('.gltf'))) {
+            usesMillimeters) {
           currentRobotScene.camera.minZ = 0.0001;
           currentRobotScene.camera.maxZ = Math.max(currentRobotScene.camera.maxZ, 1000);
           currentRobotScene.camera.radius = Math.min(currentRobotScene.camera.radius, 0.15);
@@ -507,8 +560,6 @@ async function apply3DFile(filename: string) {
 
       currentRobotScene.currentRobot.links.set("base_link", link);
       currentRobotScene.currentRobot.create(currentRobotScene.scene);
-
-      // For standalone 3D files we reframe on load so mesh scale/units are always visible.
     }
   } catch (err: any) {
     setErrorOverlay(err?.stack || err?.message || String(err));
@@ -636,7 +687,7 @@ async function main() {
     switch (message.command) {
         case 'view3DFile':
           setErrorOverlay();
-          apply3DFile(message.filename);
+          apply3DFile(message.filename, message.stlAutoScale, message.reframe);
         break;
         case 'clear3DFile':
           clear3DFile();
