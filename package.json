@@ -362,7 +362,7 @@
           "type": "boolean",
           "title": "STL Auto Scale",
           "scope": "resource",
-          "default": true,
+          "default": false,
           "description": "In the standalone 3D viewer, enlarge STL meshes by 1,000 when their longest dimension is below 1 mm in scene units. Disable to display STL coordinates as-is."
         },
         "urdf-editor.GridMainColor": {

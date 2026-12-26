@@ -101,7 +101,7 @@ export class Viewer3DDocument implements vscode.CustomDocument {
     this.webviewPanel?.webview.postMessage({
       command: 'view3DFile',
       filename: this.webviewPanel?.webview.asWebviewUri(this.uri).toString(),
-      stlAutoScale: vscode.workspace.getConfiguration('urdf-editor', this.uri).get('STLAutoScale', true),
+      stlAutoScale: vscode.workspace.getConfiguration('urdf-editor', this.uri).get('STLAutoScale', false),
       reframe,
     });
   }
