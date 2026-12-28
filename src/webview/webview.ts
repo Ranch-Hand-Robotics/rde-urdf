@@ -82,6 +82,7 @@ let currentCustomizerValues: Record<string, CustomizerValue> = {};
 let currentCustomizerParameterSetName = 'Default';
 let customizerAutoPreview = true;
 let customizerEnabled = false;
+let customizerCollapsed = false;
 let customizerDebounceHandle: number | undefined;
 
 function createOpenSCADParameterProfile(): OpenSCADParameterProfile {
@@ -349,22 +350,31 @@ function createVectorInput(variable: CustomizerVariable, value: CustomizerValue)
   return wrapper;
 }
 
-function renderCustomizer(model: CustomizerModelPayload, overrides: Record<string, CustomizerValue>, enabled: boolean, autoPreview: boolean) {
+function updateCustomizerVisibility(available: boolean) {
   const pane = document.getElementById('customizerPane');
+  const expand = document.getElementById('customizerExpand');
+  if (!pane || !expand) {
+    return;
+  }
+
+  expand.hidden = !available || !customizerCollapsed;
+  const visible = available && !customizerCollapsed;
+  if (pane.classList.contains('visible') !== visible) {
+    pane.classList.toggle('visible', visible);
+    forceCanvasRelayout();
+  }
+}
+
+function renderCustomizer(model: CustomizerModelPayload, overrides: Record<string, CustomizerValue>, enabled: boolean, autoPreview: boolean) {
   const variablesContainer = document.getElementById('customizerVariables');
   const autoPreviewInput = document.getElementById('customizerAutoPreview') as HTMLInputElement | null;
 
-  if (!pane || !variablesContainer || !autoPreviewInput) {
+  if (!variablesContainer || !autoPreviewInput) {
     return;
   }
 
   const hasCustomizableContent = enabled && Array.isArray(model.variables) && model.variables.length > 0;
-  const wasVisible = pane.classList.contains('visible');
-
-  pane.classList.toggle('visible', hasCustomizableContent);
-  if (wasVisible !== hasCustomizableContent) {
-    forceCanvasRelayout();
-  }
+  updateCustomizerVisibility(hasCustomizableContent);
 
   if (!hasCustomizableContent) {
     variablesContainer.innerHTML = '';
@@ -606,6 +616,19 @@ async function main() {
   });
   
   currentRobotScene.engine.resize();
+
+  const collapseButton = document.getElementById('customizerCollapse');
+  const expandButton = document.getElementById('customizerExpand');
+  collapseButton?.addEventListener('click', () => {
+    customizerCollapsed = true;
+    updateCustomizerVisibility(true);
+    expandButton?.focus();
+  });
+  expandButton?.addEventListener('click', () => {
+    customizerCollapsed = false;
+    updateCustomizerVisibility(true);
+    collapseButton?.focus();
+  });
 
   const customizerApplyButton = document.getElementById('customizerApply');
   const customizerResetButton = document.getElementById('customizerReset');

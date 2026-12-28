@@ -6,7 +6,30 @@
 		{
 			"type": "npm",
 			"script": "watch",
-			"problemMatcher": "$ts-webpack-watch",
+			// Inline matcher avoids requiring the TypeScript + Webpack Problem Matchers extension.
+			"problemMatcher": {
+				"owner": "typescript",
+				"fileLocation": "absolute",
+				"severity": "error",
+				"pattern": [
+					{
+						"regexp": "^\\s*\\[tsl\\] ERROR in (.+)\\((\\d+),(\\d+)\\)\\s*$",
+						"file": 1,
+						"line": 2,
+						"column": 3
+					},
+					{
+						"regexp": "^\\s*TS(\\d+):\\s*(.*)$",
+						"code": 1,
+						"message": 2
+					}
+				],
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "\\[webpack-cli\\] Compiler starting",
+					"endsPattern": "\\[webpack-cli\\] Compiler finished"
+				}
+			},
 			"isBackground": true,
 			"presentation": {
 				"reveal": "never",

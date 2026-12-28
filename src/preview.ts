@@ -10,6 +10,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import {
     convertOpenSCADWithNodeWorker,
+    getOpenSCADLibraryOptions,
     isOpenSCADFile,
     OpenSCADParameterConfiguration,
     OpenSCADCustomizerParseResult,
@@ -185,24 +186,7 @@ export default class URDFPreview
 
     // Convert OpenSCAD file using worker process to avoid blocking extension host
     private async convertOpenSCAD(scadFilePath: string): Promise<string | null> {
-        const scadUri = vscode.Uri.file(scadFilePath);
-        const workspaceFolder = vscode.workspace.getWorkspaceFolder(scadUri);
-        const workspaceRoot = workspaceFolder?.uri.fsPath
-            ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
-            ?? path.dirname(scadFilePath);
-
-        const config = vscode.workspace.getConfiguration('urdf-editor', scadUri);
-        const configuredLibraryPaths = config.get<string[]>('OpenSCADLibraryPaths', []);
-
-        // Also pass workspace folders as library roots so shared workspace-local
-        // OpenSCAD libraries can be resolved by include/use statements.
-        const workspaceLibraryPaths = (vscode.workspace.workspaceFolders ?? [])
-            .map(folder => folder.uri.fsPath);
-
-        const combinedLibraryPaths = Array.from(new Set([
-            ...configuredLibraryPaths,
-            ...workspaceLibraryPaths,
-        ]));
+        const libraryOptions = getOpenSCADLibraryOptions(scadFilePath);
 
         this._lastOpenSCADWorkerLogLines = [];
         const traceProxy = {
@@ -223,8 +207,7 @@ export default class URDFPreview
             traceProxy,
             {
                 timeout: 60000,           // 1 minute timeout for fast feedback
-                workspaceRoot,
-                configuredLibraryPaths: combinedLibraryPaths,
+                ...libraryOptions,
                 parameterOverrides: this._scadParameterOverrides,
                 parameterConfiguration: this._scadParameterConfiguration,
                 outputFormat: 'glb'
@@ -607,9 +590,44 @@ export default class URDFPreview
                 }
 
                 #customizerHeader {
+                display: flex;
+                align-items: center;
                 padding: 10px;
                 border-bottom: 1px solid var(--vscode-panel-border, #3c3c3c);
                 font-weight: 600;
+                }
+
+                #customizerCollapse,
+                #customizerExpand {
+                width: 26px;
+                height: 26px;
+                border: 0;
+                border-radius: 4px;
+                background: transparent;
+                color: var(--vscode-foreground, #cccccc);
+                font: 16px monospace;
+                cursor: pointer;
+                }
+
+                #customizerCollapse {
+                margin-left: auto;
+                }
+
+                #customizerExpand {
+                position: absolute;
+                top: 10px;
+                right: 0;
+                z-index: 10;
+                height: 34px;
+                border: 1px solid var(--vscode-panel-border, #3c3c3c);
+                border-right: 0;
+                border-radius: 5px 0 0 5px;
+                background: var(--vscode-editor-background, #1e1e1e);
+                }
+
+                #customizerCollapse:hover,
+                #customizerExpand:hover {
+                background: var(--vscode-list-hoverBackground, #373737);
                 }
 
                 #customizerWarningIndicator {
@@ -822,6 +840,8 @@ export default class URDFPreview
                 <div id="previewLayout">
                     <div id="renderContainer">
                         <canvas id="renderCanvas" touch-action="none"></canvas>
+                        <button id="customizerExpand" type="button" hidden aria-controls="customizerPane"
+                            title="Expand OpenSCAD Customizer" aria-label="Expand OpenSCAD Customizer">&lt;</button>
                         <div id="openscadErrorOverlay" role="alert" aria-live="assertive" aria-label="OpenSCAD Error Overlay">
                             <section id="openscadErrorPanel">
                                 <header id="openscadErrorHeader">
@@ -841,6 +861,8 @@ export default class URDFPreview
                             <span id="customizerWarningIndicator" hidden tabindex="0" role="img"
                                 title="Customizer warnings: see URDF Editor in the Output panel."
                                 aria-label="Customizer warnings: see URDF Editor in the Output panel.">&#9888;</span>
+                            <button id="customizerCollapse" type="button" aria-controls="customizerPane"
+                                title="Collapse OpenSCAD Customizer" aria-label="Collapse OpenSCAD Customizer">&gt;</button>
                         </div>
                         <div id="customizerToolbar">
                             <label style="display:flex;align-items:center;gap:6px;font-size:12px;">

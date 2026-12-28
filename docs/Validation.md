@@ -50,7 +50,7 @@ Reports warnings for:
 - Library loading messages
 
 ### Library Resolution
-Live validation checks the current editor text and follows relative `.scad` references in `include` and `use` directives, including nested references. Use the preview to check models that depend on configured or system library search paths.
+Live validation checks the current editor text and follows `.scad` references in `include` and `use` directives, including nested references. It searches beside the referencing file first, then checks the default OpenSCAD libraries, `urdf-editor.OpenSCADLibraryPaths`, and workspace folders. `${workspaceFolder}` expands to the workspace folder containing the file being validated.
 
 ### Using OpenSCAD Validation
 

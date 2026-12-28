@@ -18,6 +18,7 @@ function loadModule<T>(name: string, mocks: Record<string, unknown>): T {
     const exports = {};
     runInNewContext(compiled, {
         exports,
+        __dirname: path.dirname(require.resolve('@ranchhandrobotics/babylon_ros/openscad')),
         require: (id: string) => {
             assert.ok(id in mocks, `Unexpected import: ${id}`);
             return mocks[id];
@@ -162,6 +163,31 @@ test('OpenSCAD resolves relative use and nested includes from the source directo
         assert.equal(valid.valid, true);
         assert.deepEqual(valid.warnings, []);
 
+        const openscad = loadModule<typeof import('../openscad')>('openscad', {
+            '@ranchhandrobotics/babylon_ros': customizerApi,
+            '@ranchhandrobotics/babylon_ros/openscad': require('@ranchhandrobotics/babylon_ros/openscad'),
+            fs,
+            path,
+            vscode: {
+                Uri: { file: (fsPath: string) => ({ fsPath }) },
+                workspace: {
+                    getWorkspaceFolder: () => ({ uri: { fsPath: directory } }),
+                    getConfiguration: (section: string, uri: { fsPath: string }) => {
+                        assert.equal(section, 'urdf-editor');
+                        assert.equal(uri.fsPath, input);
+                        return { get: (key: string) => key === 'OpenSCADLibraryPaths' ? ['${workspaceFolder}/nested'] : [] };
+                    },
+                },
+            },
+            './openscadCompiler': {
+                compileOpenSCAD: (_runtime: string, text: string, file: string, paths: string[]) =>
+                    compileOpenSCAD(wasmDirectory, text, file, paths),
+            },
+        });
+        const library = await openscad.validateOpenSCAD(input, 'use <power_injector.scad>\nhousing();');
+        assert.deepEqual(library.errors, []);
+        assert.deepEqual(library.warnings, []);
+
         const missing = await compileOpenSCAD(wasmDirectory, 'include <./missing.scad>\ncube(1);', input);
         assert.ok(missing.warnings.some(warning => /missing\.scad.*in file \/input\.scad, line 1/.test(warning)));
     } finally {
@@ -174,6 +200,7 @@ test('OpenSCAD resolves relative use and nested includes from the source directo
 
 test('OpenSCAD preview can parse visible customizer variables', () => {
     const openscad = loadModule<typeof import('../openscad')>('openscad', {
+        vscode: {},
         '@ranchhandrobotics/babylon_ros': customizerApi,
         '@ranchhandrobotics/babylon_ros/openscad': require('@ranchhandrobotics/babylon_ros/openscad'),
         fs,

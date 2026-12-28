@@ -9,6 +9,7 @@ import * as impl from '@ranchhandrobotics/babylon_ros/openscad';
 import { parseOpenSCADCustomizer } from '@ranchhandrobotics/babylon_ros';
 import { existsSync, promises as fs } from 'fs';
 import * as path from 'path';
+import * as vscode from 'vscode';
 import { compileOpenSCAD } from './openscadCompiler';
 
 export type OpenSCADCustomizerValue = string | number | boolean | number[];
@@ -143,6 +144,20 @@ export const generateAndSaveLibrariesDocumentation = impl.generateAndSaveLibrari
   outputPath: string,
   workspaceRoot?: string,
 ) => Promise<void>;
+export function getOpenSCADLibraryOptions(scadFilePath: string) {
+  const uri = vscode.Uri.file(scadFilePath);
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  const workspaceRoot = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath
+    ?? folders[0]?.uri.fsPath
+    ?? path.dirname(scadFilePath);
+  const config = vscode.workspace.getConfiguration('urdf-editor', uri);
+  const configuredLibraryPaths = Array.from(new Set([
+    ...config.get<string[]>('OpenSCADLibraryPaths', []),
+    ...folders.map(folder => folder.uri.fsPath),
+  ]));
+  return { workspaceRoot, configuredLibraryPaths };
+}
+
 export async function validateOpenSCAD(
   scadFilePath: string,
   scadContent?: string,
@@ -152,7 +167,9 @@ export async function validateOpenSCAD(
     ? bundledRuntime
     : path.resolve(__dirname, '..', '..', 'dist', 'openscad-wasm');
   const content = scadContent ?? await fs.readFile(scadFilePath, 'utf8');
-  return compileOpenSCAD(wasmDirectory, content, scadFilePath);
+  const { workspaceRoot, configuredLibraryPaths } = getOpenSCADLibraryOptions(scadFilePath);
+  const libraryPaths = await getAllOpenSCADLibraryPaths(workspaceRoot, configuredLibraryPaths);
+  return compileOpenSCAD(wasmDirectory, content, scadFilePath, libraryPaths);
 }
 export const parseOpenSCADCustomizerVariables: (
   scadText: string,

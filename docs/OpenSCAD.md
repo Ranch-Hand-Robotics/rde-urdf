@@ -211,6 +211,8 @@ The URDF Editor includes an OpenSCAD Customizer panel that lets you interactivel
 
 The Customizer panel appears automatically in the preview sidebar when a `.scad` file is open. Use the **Auto Preview** checkbox to toggle automatic re-rendering whenever a value changes, or use the **Apply** button to trigger rendering manually. **Reset** restores all values to their defaults from the source file.
 
+Select **`>`** in the Customizer title bar to give the model the full preview width. Select the **`<`** tab on the right edge of the preview to reopen the panel without losing unapplied edits.
+
 ### Defining Customizable Parameters
 
 Parameters are parsed from top-level variable assignments in your `.scad` file. Follow the standard OpenSCAD Customizer conventions:
