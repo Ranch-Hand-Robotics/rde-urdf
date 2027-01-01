@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>URDF/Xacro/OpenSCAD Validation - Robot Developer Extensions for URDF editing</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "URDF/Xacro/OpenSCAD Validation";
+        var mkdocs_page_input_path = "Validation.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> Robot Developer Extensions for URDF editing
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="tutorial.html">Tutorial</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="IntelliSense.html">IntelliSense</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="Configuration.html">Configuration</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="xacro-configuration.html">Xacro Arguments & Environment Variables</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="WebXRPreview.html">WebXR Preview</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="OpenSCAD.html">OpenSCAD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="AI-Skills.html">AI Skills</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="mcp.html">Model Context Protocol</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="Support.html">Support</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Robot Developer Extensions for URDF editing</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">URDF/Xacro/OpenSCAD Validation</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/ranch-hand-robotics/rde-urdf/edit/main/docs/Validation.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="urdfxacroopenscad-validation">URDF/Xacro/OpenSCAD Validation</h1>
+<p>The URDF Editor extension includes comprehensive real-time validation for URDF, Xacro, and OpenSCAD files. Errors and warnings are highlighted inline as you type, making it easier to catch and fix issues early in the development process.</p>
+<h2 id="openscad-validation">OpenSCAD Validation</h2>
+<h3 id="real-time-compiler-validation">Real-time Compiler Validation</h3>
+<p>OpenSCAD files are checked using the OpenSCAD compiler's lightweight echo export, without rendering geometry. The validator:
+- Runs the OpenSCAD compiler on your code
+- Captures syntax errors and warnings
+- Highlights the line reported by the compiler, or the column when one is available. For errors reported past the end of the file, it marks the last source character.
+- Pinpoints an unmatched closing <code>]</code>, <code>)</code>, or <code>}</code> when it matches the reported error location. If it closes the wrong kind of opener, the diagnostic names the expected delimiter.
+- Debounces validation (500ms delay) to avoid excessive compilation while typing</p>
+<h3 id="features">Features</h3>
+<h4 id="syntax-error-detection">Syntax Error Detection</h4>
+<p>The validator shows syntax errors reported by OpenSCAD, such as:
+- Missing statement terminators where a semicolon is required
+- Unclosed braces or brackets
+- Malformed expressions</p>
+<p><strong>Example errors detected:</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// ERROR: Malformed expression</span>
+<span class="nb">cube</span><span class="p">(</span><span class="m">1</span><span class="w"> </span><span class="err">@</span><span class="w"> </span><span class="m">2</span><span class="p">);</span>
+
+<span class="c1">// WARNING: Undefined variables</span>
+<span class="nb">translate</span><span class="p">([</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">])</span><span class="w">  </span><span class="c1">// x, y, z not defined</span>
+<span class="nb">sphere</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="m">5</span><span class="p">);</span>
+
+<span class="c1">// ERROR: Unclosed brace</span>
+<span class="kn">module</span><span class="w"> </span><span class="nn">test</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nb">cube</span><span class="p">([</span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">,</span><span class="w"> </span><span class="m">1</span><span class="p">]);</span>
+<span class="c1">// Missing closing brace</span>
+</code></pre></div></p>
+<h4 id="runtime-error-detection">Runtime Error Detection</h4>
+<p>Catches errors that occur during OpenSCAD execution:
+- Division by zero
+- Invalid parameter values
+- Module instantiation errors
+- Include/use file not found errors</p>
+<h4 id="warning-messages">Warning Messages</h4>
+<p>Reports warnings for:
+- Deprecated syntax or features
+- Potential performance issues
+- Ambiguous expressions
+- Library loading messages</p>
+<h3 id="library-resolution">Library Resolution</h3>
+<p>Live validation checks the current editor text and follows relative <code>.scad</code> references in <code>include</code> and <code>use</code> directives, including nested references. Use the preview to check models that depend on configured or system library search paths.</p>
+<h3 id="using-openscad-validation">Using OpenSCAD Validation</h3>
+<p><strong>Automatic Validation:</strong>
+1. Open or create a <code>.scad</code> file
+2. Validation runs automatically after you stop typing (500ms delay)
+3. Errors appear as red squiggly underlines
+4. Warnings appear as yellow squiggly underlines</p>
+<p><strong>Viewing Errors:</strong>
+- <strong>Inline</strong>: Hover over underlined code to see error details
+- <strong>Problems Panel</strong>: Press <code>Ctrl+Shift+M</code> to see all errors/warnings
+- <strong>Quick Navigation</strong>: Click errors in Problems panel to jump to location</p>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// This shows an error because the expression is malformed</span>
+<span class="nb">cube</span><span class="p">(</span><span class="m">1</span><span class="w"> </span><span class="err">@</span><span class="w"> </span><span class="m">2</span><span class="p">);</span>
+
+<span class="c1">// After fixing the expression, the error disappears</span>
+<span class="nb">cube</span><span class="p">(</span><span class="m">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">2</span><span class="p">);</span>
+</code></pre></div></p>
+<h3 id="performance-considerations">Performance Considerations</h3>
+<p><strong>Debouncing:</strong>
+The validator waits 500ms after you stop typing before running validation. This prevents excessive compilation and keeps the editor responsive.</p>
+<p><strong>Large Files:</strong>
+For complex OpenSCAD files that take time to compile, you may notice a delay before errors appear. This is normal and ensures accurate validation.</p>
+<p><strong>Disabling Validation:</strong>
+If validation impacts performance, you can temporarily disable it by closing the Problems panel and ignoring inline warnings. The extension does not currently provide a setting to disable validation permanently.</p>
+<h2 id="urdfxacro-validation">URDF/Xacro Validation</h2>
+<h3 id="xml-syntax-validation">XML Syntax Validation</h3>
+<p>The validator checks for proper XML syntax including:
+- Well-formed XML structure
+- Properly closed tags
+- Valid attribute syntax
+- Character encoding issues</p>
+<p><strong>Example errors detected:</strong>
+- Unclosed tags: <code>&lt;box size="1 1 1"</code> (missing <code>/&gt;</code>)
+- Invalid characters in tag names
+- Mismatched opening/closing tags</p>
+<h3 id="urdf-structure-validation">URDF Structure Validation</h3>
+<h4 id="required-elements">Required Elements</h4>
+<p>The validator ensures your URDF follows the specification:
+- Root <code>&lt;robot&gt;</code> element must exist
+- Robot must have a <code>name</code> attribute
+- All links must have a <code>name</code> attribute
+- All joints must have a <code>name</code> attribute</p>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Missing name attribute --&gt;</span>
+<span class="nt">&lt;robot&gt;</span>
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"base_link"</span><span class="nt">&gt;</span>...<span class="nt">&lt;/link&gt;</span>
+<span class="nt">&lt;/robot&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;robot</span><span class="w"> </span><span class="na">name=</span><span class="s">"my_robot"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"base_link"</span><span class="nt">&gt;</span>...<span class="nt">&lt;/link&gt;</span>
+<span class="nt">&lt;/robot&gt;</span>
+</code></pre></div></p>
+<h4 id="joint-validation">Joint Validation</h4>
+<p>Validates joint definitions including:
+- Joint type must be one of: <code>revolute</code>, <code>continuous</code>, <code>prismatic</code>, <code>fixed</code>, <code>floating</code>, <code>planar</code>
+- Parent and child links must be defined (or be Xacro expressions)</p>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Invalid joint type --&gt;</span>
+<span class="nt">&lt;joint</span><span class="w"> </span><span class="na">name=</span><span class="s">"my_joint"</span><span class="w"> </span><span class="na">type=</span><span class="s">"invalid_type"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;parent</span><span class="w"> </span><span class="na">link=</span><span class="s">"base_link"</span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;child</span><span class="w"> </span><span class="na">link=</span><span class="s">"end_effector"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/joint&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;joint</span><span class="w"> </span><span class="na">name=</span><span class="s">"my_joint"</span><span class="w"> </span><span class="na">type=</span><span class="s">"fixed"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;parent</span><span class="w"> </span><span class="na">link=</span><span class="s">"base_link"</span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;child</span><span class="w"> </span><span class="na">link=</span><span class="s">"end_effector"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/joint&gt;</span>
+</code></pre></div></p>
+<h3 id="geometry-validation">Geometry Validation</h3>
+<h4 id="box-geometry">Box Geometry</h4>
+<ul>
+<li>Must have a <code>size</code> attribute</li>
+<li>Size must be three numbers (x y z dimensions)</li>
+</ul>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Wrong number of dimensions --&gt;</span>
+<span class="nt">&lt;box</span><span class="w"> </span><span class="na">size=</span><span class="s">"1 1"</span><span class="nt">/&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;box</span><span class="w"> </span><span class="na">size=</span><span class="s">"1 1 1"</span><span class="nt">/&gt;</span>
+</code></pre></div></p>
+<h4 id="cylinder-geometry">Cylinder Geometry</h4>
+<ul>
+<li>Must have <code>radius</code> and <code>length</code> attributes</li>
+<li>Both must be numeric values</li>
+</ul>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Missing radius --&gt;</span>
+<span class="nt">&lt;cylinder</span><span class="w"> </span><span class="na">length=</span><span class="s">"1.0"</span><span class="nt">/&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;cylinder</span><span class="w"> </span><span class="na">radius=</span><span class="s">"0.5"</span><span class="w"> </span><span class="na">length=</span><span class="s">"1.0"</span><span class="nt">/&gt;</span>
+</code></pre></div></p>
+<h4 id="sphere-geometry">Sphere Geometry</h4>
+<ul>
+<li>Must have a <code>radius</code> attribute</li>
+</ul>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Missing radius --&gt;</span>
+<span class="nt">&lt;sphere/&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;sphere</span><span class="w"> </span><span class="na">radius=</span><span class="s">"0.5"</span><span class="nt">/&gt;</span>
+</code></pre></div></p>
+<h4 id="mesh-geometry">Mesh Geometry</h4>
+<ul>
+<li>Must have a <code>filename</code> attribute</li>
+<li>Filename should point to a mesh file (.stl, .dae, etc.)</li>
+</ul>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ERROR: Missing filename --&gt;</span>
+<span class="nt">&lt;mesh/&gt;</span>
+
+<span class="cm">&lt;!-- CORRECT --&gt;</span>
+<span class="nt">&lt;mesh</span><span class="w"> </span><span class="na">filename=</span><span class="s">"package://my_robot/meshes/base.stl"</span><span class="nt">/&gt;</span>
+</code></pre></div></p>
+<h3 id="link-reference-validation">Link Reference Validation</h3>
+<p>The validator checks that all link references in joints point to defined links:
+- Parent link must exist
+- Child link must exist</p>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;robot</span><span class="w"> </span><span class="na">name=</span><span class="s">"test"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"base_link"</span><span class="nt">&gt;</span>...<span class="nt">&lt;/link&gt;</span>
+
+<span class="w">  </span><span class="cm">&lt;!-- WARNING: undefined_link not found --&gt;</span>
+<span class="w">  </span><span class="nt">&lt;joint</span><span class="w"> </span><span class="na">name=</span><span class="s">"test_joint"</span><span class="w"> </span><span class="na">type=</span><span class="s">"fixed"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;parent</span><span class="w"> </span><span class="na">link=</span><span class="s">"base_link"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;child</span><span class="w"> </span><span class="na">link=</span><span class="s">"undefined_link"</span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/joint&gt;</span>
+<span class="nt">&lt;/robot&gt;</span>
+</code></pre></div></p>
+<h3 id="character-set-validation">Character Set Validation</h3>
+<p>Ensures your files use valid UTF-8 encoding:
+- Detects invalid control characters
+- Warns about misplaced Byte Order Marks (BOM)
+- Helps prevent encoding-related issues</p>
+<h2 id="xacro-aware-validation">Xacro-Aware Validation</h2>
+<p>The validator recognizes Xacro syntax and won't flag these as errors:
+- Property references: <code>${property_name}</code>
+- ROS package paths: <code>$(find package_name)</code>
+- Xacro expressions in attributes
+- Macro-generated content</p>
+<p><strong>Example:</strong>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;robot</span><span class="w"> </span><span class="na">xmlns:xacro=</span><span class="s">"http://www.ros.org/wiki/xacro"</span><span class="w"> </span><span class="na">name=</span><span class="s">"my_robot"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;xacro:property</span><span class="w"> </span><span class="na">name=</span><span class="s">"width"</span><span class="w"> </span><span class="na">value=</span><span class="s">"1.0"</span><span class="nt">/&gt;</span>
+
+<span class="w">  </span><span class="cm">&lt;!-- These Xacro expressions are recognized and validated correctly --&gt;</span>
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"base_link"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;visual&gt;</span>
+<span class="w">      </span><span class="nt">&lt;geometry&gt;</span>
+<span class="w">        </span><span class="nt">&lt;box</span><span class="w"> </span><span class="na">size=</span><span class="s">"${width} ${width} ${width}"</span><span class="nt">/&gt;</span>
+<span class="w">      </span><span class="nt">&lt;/geometry&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/visual&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/link&gt;</span>
+
+<span class="w">  </span><span class="cm">&lt;!-- Package references are also recognized --&gt;</span>
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"mesh_link"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;visual&gt;</span>
+<span class="w">      </span><span class="nt">&lt;geometry&gt;</span>
+<span class="w">        </span><span class="nt">&lt;mesh</span><span class="w"> </span><span class="na">filename=</span><span class="s">"package://my_robot/meshes/part.stl"</span><span class="nt">/&gt;</span>
+<span class="w">      </span><span class="nt">&lt;/geometry&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/visual&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/link&gt;</span>
+<span class="nt">&lt;/robot&gt;</span>
+</code></pre></div></p>
+<h2 id="diagnostic-severity-levels">Diagnostic Severity Levels</h2>
+<h3 id="errors-red-squiggles">Errors (Red Squiggles)</h3>
+<p>Critical issues that will prevent the URDF from working:
+- XML syntax errors
+- Missing required attributes
+- Invalid geometry specifications
+- Invalid joint types
+- Malformed elements</p>
+<h3 id="warnings-yellow-squiggles">Warnings (Yellow Squiggles)</h3>
+<p>Potential issues that may cause problems:
+- Undefined link references (unless using Xacro)
+- Character encoding issues
+- Deprecated patterns</p>
+<h2 id="using-the-validator">Using the Validator</h2>
+<p>The validator runs automatically when you:
+1. Open a <code>.urdf</code> or <code>.xacro</code> file
+2. Edit the file (validation updates as you type)
+3. Save the file</p>
+<h3 id="viewing-diagnostics">Viewing Diagnostics</h3>
+<p><strong>Problems Panel:</strong>
+1. Open the Problems panel: <code>View</code> → <code>Problems</code> or <code>Ctrl+Shift+M</code>
+2. See all validation errors and warnings across your workspace
+3. Click on any problem to jump to that location in your file</p>
+<p><strong>Inline Indicators:</strong>
+- Squiggly underlines appear directly in the editor
+- Hover over underlined text to see the error message
+- Red = Error, Yellow = Warning</p>
+<p><strong>Quick Fixes:</strong>
+Many validation errors include helpful messages explaining:
+- What the problem is
+- What the correct format should be
+- Examples of valid syntax</p>
+<h2 id="best-practices">Best Practices</h2>
+<ol>
+<li><strong>Fix errors as you type</strong>: The real-time validation helps catch issues immediately</li>
+<li><strong>Use the Problems panel</strong>: See all issues across multiple files at once</li>
+<li><strong>Check warnings</strong>: Even if not critical, warnings can indicate potential issues</li>
+<li><strong>Test with preview</strong>: Use the 3D preview to verify your URDF renders correctly</li>
+<li><strong>Validate before sharing</strong>: Ensure your URDF has no errors before committing</li>
+</ol>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="false-positives-with-xacro">False Positives with Xacro</h3>
+<p>If the validator flags valid Xacro expressions:
+- Ensure your file includes the Xacro namespace: <code>xmlns:xacro="http://www.ros.org/wiki/xacro"</code>
+- Check that property/macro names are correctly referenced
+- Verify expressions use proper <code>${}</code> or <code>$()</code> syntax</p>
+<h3 id="missing-link-warnings">Missing Link Warnings</h3>
+<p>If you get warnings about missing links that are actually defined:
+- Check for typos in link names
+- Ensure the link definition appears before it's referenced
+- For macro-generated links, the validator may not detect them (this is expected)</p>
+<h3 id="character-encoding-issues">Character Encoding Issues</h3>
+<p>If you see character encoding warnings:
+- Save your file as UTF-8 encoding
+- Remove any Byte Order Marks (BOM) from the file
+- Check for invisible control characters</p>
+<h2 id="additional-resources">Additional Resources</h2>
+<ul>
+<li><a href="http://wiki.ros.org/urdf">URDF Specification</a></li>
+<li><a href="http://wiki.ros.org/xacro">Xacro Documentation</a></li>
+<li><a href="https://www.w3.org/TR/xml/">XML Syntax Reference</a></li>
+</ul>
+<p>For more help, see our <a href="Support.html">Support Guide</a> or file an issue on <a href="https://github.com/Ranch-Hand-Robotics/rde-urdf/issues">GitHub</a>.</p>
+              
+            </div>
+          </div><footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/ranch-hand-robotics/rde-urdf" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

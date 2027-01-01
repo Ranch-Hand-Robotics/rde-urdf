@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Xacro Arguments & Environment Variables - Robot Developer Extensions for URDF editing</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Xacro Arguments \u0026 Environment Variables";
+        var mkdocs_page_input_path = "xacro-configuration.md";
+        var mkdocs_page_url = null;
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> Robot Developer Extensions for URDF editing
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="tutorial.html">Tutorial</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="IntelliSense.html">IntelliSense</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="Configuration.html">Configuration</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Xacro Arguments & Environment Variables</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#overview">Overview</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#use-cases">Use Cases</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#configuration-file-format">Configuration File Format</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#location">Location</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#schema-and-autocomplete">Schema and Autocomplete</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#structure">Structure</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#fields">Fields</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#try-the-sample-workspace">Try the Sample Workspace</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#how-it-works">How It Works</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#detection-phase">Detection Phase</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#check-values-in-the-editor">Check Values in the Editor</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#processing-phase">Processing Phase</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#pattern-matching">Pattern Matching</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#supported-xacro-patterns">Supported Xacro Patterns</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#arguments">Arguments</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#environment-variables">Environment Variables</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#example-workflow">Example Workflow</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#1-create-xacro-file-with-arguments">1. Create Xacro File with Arguments</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#2-preview-the-file">2. Preview the File</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#3-extension-detects-arguments">3. Extension Detects Arguments</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#4-configuration-file-is-created">4. Configuration File is Created</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#5-fill-in-values">5. Fill in Values</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#6-preview-updates-automatically">6. Preview Updates Automatically</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#advanced-usage">Advanced Usage</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#multiple-file-configurations">Multiple File Configurations</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#wildcard-patterns-for-shared-defaults">Wildcard Patterns for Shared Defaults</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#testing-multiple-variants">Testing Multiple Variants</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#implementation-details">Implementation Details</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#module-xacroconfigts">Module: xacroConfig.ts</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#integration-utilsts">Integration: utils.ts</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#dependencies">Dependencies</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#troubleshooting">Troubleshooting</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#configuration-not-being-applied">Configuration Not Being Applied</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#wildcard-pattern-not-matching">Wildcard Pattern Not Matching</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#environment-variable-not-resolved">Environment Variable Not Resolved</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#future-enhancements">Future Enhancements</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="WebXRPreview.html">WebXR Preview</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="OpenSCAD.html">OpenSCAD</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="AI-Skills.html">AI Skills</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="mcp.html">Model Context Protocol</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="Support.html">Support</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">Robot Developer Extensions for URDF editing</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Xacro Arguments & Environment Variables</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/ranch-hand-robotics/rde-urdf/edit/main/docs/xacro-configuration.md" class="icon icon-github"> Edit on GitHub</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="xacro-configuration-feature">Xacro Configuration Feature</h1>
+<h2 id="overview">Overview</h2>
+<p>The URDF Editor extension supports passing arguments and environment variables to Xacro files during preview without modifying the source files. This is accomplished through a configuration file at <code>.vscode/xacro.json</code>.</p>
+<h2 id="use-cases">Use Cases</h2>
+<ul>
+<li><strong>Testing different robot configurations</strong>: Try different parameter values without editing the source</li>
+<li><strong>Environment-specific paths</strong>: Use different mesh or resource paths per environment</li>
+<li><strong>Multi-variant robots</strong>: Configure different robot variants from the same Xacro file</li>
+<li><strong>CI/CD integration</strong>: Provide configuration values specific to build environments</li>
+</ul>
+<h2 id="configuration-file-format">Configuration File Format</h2>
+<h3 id="location">Location</h3>
+<p><code>.vscode/xacro.json</code> in your workspace root</p>
+<h3 id="schema-and-autocomplete">Schema and Autocomplete</h3>
+<p>The extension bundles a JSON schema that VS Code automatically applies to <code>.vscode/xacro.json</code>. You don't need to add a <code>$schema</code> field or download anything.</p>
+<p>In an empty file, press <strong>Ctrl+Space</strong> and select <strong>Xacro configuration</strong> to insert a starter template. VS Code suggests <code>version</code>, <code>args</code>, and <code>env</code> and flags invalid values. To fill in the actual argument and environment variable names from your model, choose <strong>Yes</strong> when the preview offers to create the config.</p>
+<p>To add another entry, type a comma after the previous entry, then press <strong>Ctrl+Space</strong> on a new line inside the outer braces and select <strong>New Xacro file entry</strong>. Replace the selected <code>robot.xacro</code> with a workspace-relative path or a glob such as <code>**/*.xacro</code>. Press <strong>Tab</strong> to move through <code>args</code> and <code>env</code>.</p>
+<p>For an entry pointing to a specific <code>.xacro</code> file, press <strong>Ctrl+Space</strong> inside <code>args</code> or <code>env</code> to suggest names found in that file. Selecting a name inserts its literal <code>&lt;xacro:arg&gt;</code> default or <code>$(optenv ...)</code> fallback when available, so you can keep it or type a different value. Names without a literal default start with an empty value. After an existing value, add a comma before requesting more suggestions. Glob entries and names found only in included files must be filled in manually.</p>
+<p>To check that the schema is active, put the cursor inside an empty file entry (<code>"robot.xacro": { }</code>) and press <strong>Ctrl+Space</strong>. You should see <code>args</code> and <code>env</code>. If not, check that the file is in <strong>JSON</strong> language mode and run <strong>Developer: Reload Window</strong> in the window running the updated extension.</p>
+<h3 id="structure">Structure</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/urdf/robot.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_robot"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"base_width"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.5"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"wheel_count"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"ROBOT_PREFIX"</span><span class="p">:</span><span class="w"> </span><span class="s2">"test"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"MESH_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/meshes"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"**/*.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"default_color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.8 0.2 0.2 1.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="fields">Fields</h3>
+<ul>
+<li><strong>version</strong>: Configuration schema version (currently "1.0.0")</li>
+<li><strong>File patterns</strong>: Keys matching file paths or glob patterns</li>
+<li>Can be absolute paths</li>
+<li>Can use <code>${workspaceFolder}</code> variable</li>
+<li>Supports wildcards: <code>**/*.xacro</code>, <code>robot_*.xacro</code>, etc.</li>
+<li><strong>args</strong>: Object mapping argument names to strings, numbers, or booleans</li>
+<li><strong>env</strong>: Object mapping environment variable names to strings</li>
+</ul>
+<h3 id="try-the-sample-workspace">Try the Sample Workspace</h3>
+<p>Open <code>src/test/testdata</code> <strong>as the workspace folder</strong> so <code>${workspaceFolder}</code> points to the folder containing the sample models. Save the following as <code>.vscode/xacro.json</code> in that folder:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/robot_with_args_and_env.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello_from_vscode"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"base_length"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"base_width"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"ROBOT_PREFIX"</span><span class="p">:</span><span class="w"> </span><span class="s2">"qa"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/robot_with_args.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hello_from_vscode_with_args"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"base_length"</span><span class="p">:</span><span class="w"> </span><span class="s2">".5"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"base_width"</span><span class="p">:</span><span class="w"> </span><span class="s2">".5"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"ROBOT_PREFIX"</span><span class="p">:</span><span class="w"> </span><span class="s2">"qa2"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Preview <code>robot_with_args_and_env.xacro</code>, then change <code>base_length</code> from <code>"1.0"</code> to <code>"2.0"</code> and save. The box stretches along X. Hover over <code>$(arg base_length)</code> to see <code>2.0</code> and the gear icon indicating that it came from the config.</p>
+<p>The second entry shows how to configure another file independently. <code>robot_with_args.xacro</code> uses <code>robot_name</code> and <code>base_size</code>, so change <code>base_size</code> (not <code>base_length</code> or <code>base_width</code>) to resize its box.</p>
+<h2 id="how-it-works">How It Works</h2>
+<h3 id="detection-phase">Detection Phase</h3>
+<p>When you preview a Xacro file, the extension:</p>
+<ol>
+<li>Reads the file content</li>
+<li>Detects <code>xacro:arg</code> declarations</li>
+<li>Detects <code>$(arg ...)</code> usage</li>
+<li>Detects <code>$(env ...)</code> and <code>$(optenv ...)</code> usage</li>
+<li>If any are found and no config exists, prompts user to create one</li>
+</ol>
+<blockquote>
+<p><strong>Note:</strong> Files included via <code>$(find package_name)</code> cannot be scanned during this detection phase because package paths are resolved later during Xacro parsing. If important arguments or environment variables are only declared in such included files, they may not be auto-detected. In that case, manually add the required <code>args</code> and <code>env</code> entries for the affected Xacro files to your <code>.vscode/xacro.json</code> configuration.</p>
+</blockquote>
+<h3 id="check-values-in-the-editor">Check Values in the Editor</h3>
+<p>After saving <code>.vscode/xacro.json</code>, hover over an argument, environment variable, or a property that uses one to check its value without opening a preview. See <a href="IntelliSense.html#xacro-argument-and-environment-values">Xacro Argument and Environment Values</a> for an example.</p>
+<h3 id="processing-phase">Processing Phase</h3>
+<p>During Xacro processing:</p>
+<ol>
+<li>Configuration is loaded from <code>.vscode/xacro.json</code></li>
+<li>File path is matched against patterns in config</li>
+<li>Arguments are passed to XacroParser via <code>parser.arguments</code></li>
+<li>Environment variables are resolved:</li>
+<li>First, check the config file</li>
+<li>If not found, check <code>process.env</code></li>
+<li>For <code>optenv</code>, use default value if not found</li>
+</ol>
+<h3 id="pattern-matching">Pattern Matching</h3>
+<p>Files are matched using the following precedence:</p>
+<ol>
+<li><strong>Exact path match</strong>: Full file path matches exactly</li>
+<li><strong>Glob pattern match</strong>: File path matches wildcard pattern</li>
+<li><strong>Filename match</strong>: Just the filename matches pattern</li>
+</ol>
+<p>The extension uses the <code>minimatch</code> library for pattern matching.</p>
+<h2 id="supported-xacro-patterns">Supported Xacro Patterns</h2>
+<h3 id="arguments">Arguments</h3>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Declaration --&gt;</span>
+<span class="nt">&lt;xacro:arg</span><span class="w"> </span><span class="na">name=</span><span class="s">"robot_name"</span><span class="w"> </span><span class="na">default=</span><span class="s">"default_robot"</span><span class="nt">/&gt;</span>
+
+<span class="cm">&lt;!-- Usage --&gt;</span>
+<span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"$(arg robot_name)_base"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;xacro:property</span><span class="w"> </span><span class="na">name=</span><span class="s">"name_value"</span><span class="w"> </span><span class="na">value=</span><span class="s">"$(arg robot_name)"</span><span class="nt">/&gt;</span>
+</code></pre></div>
+<h3 id="environment-variables">Environment Variables</h3>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- Required environment variable --&gt;</span>
+<span class="nt">&lt;xacro:property</span><span class="w"> </span><span class="na">name=</span><span class="s">"prefix"</span><span class="w"> </span><span class="na">value=</span><span class="s">"$(env ROBOT_PREFIX)"</span><span class="nt">/&gt;</span>
+
+<span class="cm">&lt;!-- Optional environment variable with default --&gt;</span>
+<span class="nt">&lt;xacro:property</span><span class="w"> </span><span class="na">name=</span><span class="s">"color"</span><span class="w"> </span><span class="na">value=</span><span class="s">"$(optenv ROBOT_COLOR 0.5 0.5 0.5 1.0)"</span><span class="nt">/&gt;</span>
+</code></pre></div>
+<h2 id="example-workflow">Example Workflow</h2>
+<h3 id="1-create-xacro-file-with-arguments">1. Create Xacro File with Arguments</h3>
+<p><code>robot.xacro</code>:
+<div class="highlight"><pre><span></span><code><span class="cp">&lt;?xml version="1.0"?&gt;</span>
+<span class="nt">&lt;robot</span><span class="w"> </span><span class="na">name=</span><span class="s">"configurable_robot"</span><span class="w"> </span><span class="na">xmlns:xacro=</span><span class="s">"http://www.ros.org/wiki/xacro"</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;xacro:arg</span><span class="w"> </span><span class="na">name=</span><span class="s">"robot_name"</span><span class="w"> </span><span class="na">default=</span><span class="s">"default_robot"</span><span class="nt">/&gt;</span>
+<span class="w">  </span><span class="nt">&lt;xacro:arg</span><span class="w"> </span><span class="na">name=</span><span class="s">"base_size"</span><span class="w"> </span><span class="na">default=</span><span class="s">"0.5"</span><span class="nt">/&gt;</span>
+
+<span class="w">  </span><span class="nt">&lt;xacro:property</span><span class="w"> </span><span class="na">name=</span><span class="s">"mesh_path"</span><span class="w"> </span><span class="na">value=</span><span class="s">"$(optenv MESH_PATH /default/meshes)"</span><span class="nt">/&gt;</span>
+
+<span class="w">  </span><span class="nt">&lt;link</span><span class="w"> </span><span class="na">name=</span><span class="s">"$(arg robot_name)_base"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;visual&gt;</span>
+<span class="w">      </span><span class="nt">&lt;geometry&gt;</span>
+<span class="w">        </span><span class="nt">&lt;box</span><span class="w"> </span><span class="na">size=</span><span class="s">"$(arg base_size) $(arg base_size) 0.1"</span><span class="nt">/&gt;</span>
+<span class="w">      </span><span class="nt">&lt;/geometry&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/visual&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/link&gt;</span>
+<span class="nt">&lt;/robot&gt;</span>
+</code></pre></div></p>
+<h3 id="2-preview-the-file">2. Preview the File</h3>
+<p>Right-click the file and select "Preview" or use <code>Ctrl+Shift+P</code> → "URDF: Preview"</p>
+<h3 id="3-extension-detects-arguments">3. Extension Detects Arguments</h3>
+<p>The extension will show a prompt:</p>
+<blockquote>
+<p>"The file contains 2 xacro argument(s) and 1 environment variable(s). Would you like to create a configuration file to provide values?"</p>
+</blockquote>
+<p>Select "Yes"</p>
+<h3 id="4-configuration-file-is-created">4. Configuration File is Created</h3>
+<p><code>.vscode/xacro.json</code> is created with detected arguments:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"${workspaceFolder}/robot.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"base_size"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"MESH_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="5-fill-in-values">5. Fill in Values</h3>
+<p>Edit the configuration file:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"${workspaceFolder}/robot.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_custom_robot"</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">"base_size"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.8"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"MESH_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/opt/robot/meshes"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="6-preview-updates-automatically">6. Preview Updates Automatically</h3>
+<p>Save the configuration file and the preview will update with the new values.</p>
+<h2 id="advanced-usage">Advanced Usage</h2>
+<h3 id="multiple-file-configurations">Multiple File Configurations</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/robots/robot_a.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"robot_a"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0 0.0 0.0 1.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/robots/robot_b.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"robot_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"robot_b"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"color"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.0 1.0 0.0 1.0"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="wildcard-patterns-for-shared-defaults">Wildcard Patterns for Shared Defaults</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"**/*.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"MESH_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/opt/meshes"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"CONFIG_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/opt/config"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/special_robot.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"special_param"</span><span class="p">:</span><span class="w"> </span><span class="s2">"value"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"MESH_PATH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/special/meshes"</span><span class="w">  </span><span class="c1">// Overrides wildcard</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="testing-multiple-variants">Testing Multiple Variants</h3>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"${workspaceFolder}/robot.xacro"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"variant"</span><span class="p">:</span><span class="w"> </span><span class="s2">"indoor"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sensor_count"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"camera_enabled"</span><span class="p">:</span><span class="w"> </span><span class="s2">"true"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Change <code>variant</code> to "outdoor" and re-preview to see the outdoor configuration.</p>
+<h2 id="implementation-details">Implementation Details</h2>
+<h3 id="module-xacroconfigts">Module: <code>xacroConfig.ts</code></h3>
+<p>Key functions:
+- <code>detectArgumentsAndEnv(content)</code>: Detects args and env vars in xacro content
+- <code>loadXacroConfig()</code>: Loads configuration from <code>.vscode/xacro.json</code>
+- <code>saveXacroConfig(config)</code>: Saves configuration to file
+- <code>findConfigForFile(filePath, config)</code>: Finds matching config for file
+- <code>promptCreateConfig()</code>: Prompts user to create configuration</p>
+<h3 id="integration-utilsts">Integration: <code>utils.ts</code></h3>
+<p>In <code>processXacro()</code>:
+1. Load configuration before parsing
+2. Detect arguments and environment variables
+3. Prompt user if needed
+4. Pass <code>fileConfig.args</code> to <code>parser.arguments</code>
+5. Enhanced <code>env</code> and <code>optenv</code> callbacks to check config first</p>
+<h3 id="dependencies">Dependencies</h3>
+<ul>
+<li><code>minimatch</code>: Glob pattern matching for file paths</li>
+<li><code>xacro-parser</code>: Supports <code>parser.arguments</code> property</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="configuration-not-being-applied">Configuration Not Being Applied</h3>
+<ol>
+<li>Check that <code>.vscode/xacro.json</code> exists in workspace root</li>
+<li>Verify JSON syntax is valid</li>
+<li>Ensure file path pattern matches your file</li>
+<li>Check VS Code output channel "URDF Editor" for errors</li>
+</ol>
+<h3 id="wildcard-pattern-not-matching">Wildcard Pattern Not Matching</h3>
+<ol>
+<li>Use forward slashes <code>/</code> in patterns, even on Windows</li>
+<li>Test pattern with simpler wildcards first: <code>*.xacro</code></li>
+<li>Try absolute path if relative doesn't work</li>
+<li>Remember <code>**</code> matches any number of directories</li>
+</ol>
+<h3 id="environment-variable-not-resolved">Environment Variable Not Resolved</h3>
+<ol>
+<li>Check spelling in both Xacro file and config</li>
+<li>Verify config value is not empty string <code>""</code></li>
+<li>For <code>optenv</code>, ensure default value is provided in Xacro</li>
+<li>Check VS Code output channel for resolution details</li>
+</ol>
+<h2 id="future-enhancements">Future Enhancements</h2>
+<p>Potential future improvements:
+- GUI configuration editor
+- Validation of argument values
+- Auto-completion for argument names
+- Configuration templates
+- Per-file override settings</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="Configuration.html" class="btn btn-neutral float-left" title="Configuration"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="WebXRPreview.html" class="btn btn-neutral float-right" title="WebXR Preview">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/ranch-hand-robotics/rde-urdf" class="fa fa-github" style="color: #fcfcfc"> GitHub</a>
+        </span>
+    
+    
+      <span><a href="Configuration.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="WebXRPreview.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
