@@ -211,6 +211,8 @@ The URDF Editor includes an OpenSCAD Customizer panel that lets you interactivel
 
 The Customizer panel appears automatically in the preview sidebar when a `.scad` file is open. Use the **Auto Preview** checkbox to toggle automatic re-rendering whenever a value changes, or use the **Apply** button to trigger rendering manually. **Reset** restores all values to their defaults from the source file.
 
+The Babylon ROS orientation cube stays in the lower-right corner of the 3D viewport, beside the Customizer rather than over it. Click a cube face to change views or use its Home button to reset the camera. Navigation shortcuts do not activate while editing Customizer fields.
+
 ### Defining Customizable Parameters
 
 Parameters are parsed from top-level variable assignments in your `.scad` file. Follow the standard OpenSCAD Customizer conventions:

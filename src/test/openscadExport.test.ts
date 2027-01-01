@@ -26,7 +26,7 @@ async function exportParts(options: {
     json?: string;
     selection?: number | 'cancel';
     withProfile?: boolean;
-    parameterConfiguration?: { jsonContent: string; parameterSetName: string };
+    parameterConfiguration?: { jsonContent: string; parameterSetName: string } | Array<{ fsPath: string }>;
     cancelFileDialog?: boolean;
     runs?: number;
     cancelAfter?: number;
@@ -198,6 +198,19 @@ test('one parameter set skips the picker and still prefixes output files', async
     const result = await exportParts({ profiles: { Small: {} } });
     assert.deepEqual(result.outputs, ['Small.robot.assembly.stl', 'Small.robot.front_panel_2d.svg']);
     assert.deepEqual(result.pickerLabels, []);
+});
+
+test('Explorer selection arguments still prompt for a profile file', async () => {
+    for (const selection of [[], [{ fsPath: path.resolve('workspace', 'models', 'robot.scad') }]]) {
+        const result = await exportParts({
+            profiles: { Small: { size: 10 } },
+            parameterConfiguration: selection,
+        });
+        assert.deepEqual(result.errors, []);
+        assert.equal(result.fileDialogs, 1);
+        assert.deepEqual(result.outputs, ['Small.robot.assembly.stl', 'Small.robot.front_panel_2d.svg']);
+        assert.ok(result.calls.every(call => call.profile === 'Small' && call.parameters.size === 10));
+    }
 });
 
 test('customizer exports all parts with its current selected profile without prompting', async () => {

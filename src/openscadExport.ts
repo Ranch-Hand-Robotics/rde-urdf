@@ -467,7 +467,7 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
 
     const exportOpenSCADPartsWithProfileCommand = vscode.commands.registerCommand(
         'urdf-editor.exportScadPartsWithProfile',
-        async (uri?: vscode.Uri, parameterConfiguration?: OpenSCADParameterConfiguration) => {
+        async (uri?: vscode.Uri, configurationOrSelection?: OpenSCADParameterConfiguration | vscode.Uri[]) => {
             const documentUri = getDocumentUriFromCommandArg(uri);
             if (!documentUri) {
                 return;
@@ -479,6 +479,9 @@ export function registerOpenSCADExportCommands(context: vscode.ExtensionContext,
             }
 
             try {
+                const parameterConfiguration = Array.isArray(configurationOrSelection)
+                    ? undefined
+                    : configurationOrSelection;
                 const selectedUris = parameterConfiguration ? undefined : await vscode.window.showOpenDialog({
                     title: 'Select OpenSCAD Configuration Profile',
                     defaultUri: vscode.Uri.file(path.dirname(documentUri.fsPath)),

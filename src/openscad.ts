@@ -20,7 +20,7 @@ export interface OpenSCADCustomizerRangeConstraint {
 }
 
 export interface OpenSCADCustomizerOption {
-  value: string | number;
+  value: string | number | boolean;
   label?: string;
 }
 
