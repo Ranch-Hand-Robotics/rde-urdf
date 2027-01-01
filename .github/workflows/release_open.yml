@@ -21,7 +21,8 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 26.x
-      - run: npm install
+      - name: Install published dependencies
+        run: npm ci
         
       - name: Install OpenVSX
         run: npm install ovsx -g

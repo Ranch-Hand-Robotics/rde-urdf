@@ -6,6 +6,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 ### Fixed
+- Restore Export Parts with Profile from the Explorer context menu by distinguishing selected files from customizer profile arguments.
 - Restore the MCP Start and Stop commands and retry startup on the next port when a bind fails because the port is occupied.
 - Show OpenSCAD compiler errors and warnings at their reported source locations instead of a generic first-line error.
 - Fixed OpenSCAD validation calling a removed dependency export and URDF/Xacro validation using unsupported XML parser options.

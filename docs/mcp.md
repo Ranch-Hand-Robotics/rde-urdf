@@ -3,6 +3,8 @@ This extension implements a Model Context Protocol server which helps AI build U
 
 The server starts automatically when the workspace contains a URDF, Xacro, or OpenSCAD file. You can also use **URDF: Start MCP Server** or **URDF: Stop MCP Server** from the Command Palette. The server tries `urdf-editor.mcpServerPort` first (default `3005`), then tries up to 99 higher ports if the preferred port is occupied. VS Code is given the URL of the port that actually bound.
 
+Multiple clients can use the same MCP endpoint at once. Each session has its own transport, so reconnecting or disconnecting one client does not interrupt the others.
+
 Before engaging with the AI, start a preview window by using the command palette (Ctrl+Shift+P) and selecting "URDF: Preview". This will open a new tab where the AI can send model updates to be rendered.
 
 ![MCP Server interaciton](./MCP.png)

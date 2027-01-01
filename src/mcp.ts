@@ -4,6 +4,7 @@ import {
   ErrorCode,
   McpError,
   isInitializeRequest,
+  isJSONRPCRequest,
 } from '@modelcontextprotocol/sdk/types.js';
 import * as vscode from 'vscode';
 import * as path from 'path';
@@ -24,7 +25,6 @@ import { generateOpenSCADLibrariesDocumentation, convertLibrariesDocumentationTo
  * Includes HTTP transport for client connections and session management.
  */
 export class UrdfMcpServer {
-  private server: McpServer;
   private app: Application;
   private transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
   private isRunning = false;
@@ -46,8 +46,11 @@ export class UrdfMcpServer {
     const expressFactory = expressModule.default ?? expressModule;
     this.app = expressFactory();
     this.app.use(expressFactory.json());
-    
-    this.server = new McpServer(
+    this.setupRoutes();
+  }
+
+  private createSessionServer(): McpServer {
+    const server = new McpServer(
       {
         name: 'urdf',
         description: 'URDF/Xacro/OpenSCAD MCP Server',
@@ -60,13 +63,13 @@ export class UrdfMcpServer {
       }
     );
 
-    this.setupRoutes();
-    this.setupTools();
+    this.setupTools(server);
+    return server;
   }
 
-  private setupTools(): void {
+  private setupTools(server: McpServer): void {
     // Register the screenshot tool using McpServer's tool registration
-    this.server.registerTool('take_screenshot', {
+    server.registerTool('take_screenshot', {
         title: 'Returns a Screenshot of the active URDF, Xacro or OpenSCAD File',
         description: 'When you update a URDF, Xacro, or OpenSCAD file, use this to capture an image and verify that the rendered file matches the user\'s expectations. If a filename is provided, will find or open a preview for that file. Otherwise uses the currently active preview.',
         inputSchema: {
@@ -172,7 +175,7 @@ export class UrdfMcpServer {
     });
 
     // Register the OpenSCAD libraries documentation tool
-    this.server.registerTool('get_openscad_libraries', {
+    server.registerTool('get_openscad_libraries', {
         title: 'Get OpenSCAD Libraries Documentation',
         description: 'Retrieves comprehensive documentation of all available OpenSCAD libraries, including modules, functions, and their parameters. Use this to understand what OpenSCAD utilities are available when creating or updating OpenSCAD files.',
         inputSchema: {}
@@ -229,7 +232,7 @@ export class UrdfMcpServer {
     });
 
     // Register the file screenshot tool (with optional save-to-file capability)
-    this.server.registerTool('take_screenshot_of_file', {
+    server.registerTool('take_screenshot_of_file', {
         title: 'Take Screenshot of Specific URDF/Xacro/OpenSCAD File',
         description: 'Takes a screenshot of a specific URDF, Xacro, or OpenSCAD file. Returns the image data, or optionally saves it to a file. Will open a preview if one is not already active for the file.',
         inputSchema: {
@@ -464,7 +467,7 @@ export class UrdfMcpServer {
     });
 
     // Register the OpenSCAD validation tool
-    this.server.registerTool('validate_openscad', {
+    server.registerTool('validate_openscad', {
         title: 'Validate OpenSCAD File for Compilation Errors',
         description: 'Validates an OpenSCAD file by attempting to compile it and returns any syntax or compilation errors. Use this to check if your OpenSCAD code is valid before declaring completion. Parameters: filename (required - path to .scad file), content (optional - file content to validate instead of reading from file).',
         inputSchema: {}
@@ -704,8 +707,23 @@ export class UrdfMcpServer {
           }
         };
 
-        // Connect to the MCP server
-        await this.server.connect(transport);
+        // Each SDK protocol instance owns exactly one transport.
+        try {
+          await this.createSessionServer().connect(transport);
+        } catch (error) {
+          tracing.appendLine(`MCP session initialization failed: ${error instanceof Error ? error.message : String(error)}`);
+          res.status(500).json({
+            jsonrpc: '2.0',
+            error: { code: ErrorCode.InternalError, message: 'MCP session initialization failed' },
+            id: isJSONRPCRequest(req.body) ? req.body.id : null,
+          });
+          try {
+            await transport.close();
+          } catch (closeError) {
+            tracing.appendLine(`MCP transport cleanup failed: ${String(closeError)}`);
+          }
+          return;
+        }
       } else {
         // Invalid request
         res.status(400).json({

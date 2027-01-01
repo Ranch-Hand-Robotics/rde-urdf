@@ -25,7 +25,7 @@ interface OpenSCADParameterProfile {
 
 interface CustomizerOption {
   label?: string;
-  value: string | number;
+  value: string | number | boolean;
 }
 
 interface CustomizerVariable {
@@ -775,7 +775,7 @@ async function main() {
 
             // Keep the user's current camera pose intact on live preview refreshes.
             // The configured camera values are defaults for reset / first load only.
-            if (!currentRobotScene.hasBeenFramed) {
+            if (!robotSceneAny.hasBeenFramed) {
               currentRobotScene.camera.alpha = message.defaultCameraAlpha;
               currentRobotScene.camera.beta = message.defaultCameraBeta;
 
@@ -897,11 +897,10 @@ async function main() {
     command: "ready"
   });
 
-  const xrHelper = await currentRobotScene.scene.createDefaultXRExperienceAsync();  
+  const xrHelper = await currentRobotScene.scene.createDefaultXRExperienceAsync();
 }
 
-  // Just like a regular webpage we need to wait for the webview
-  // DOM to load before we can reference any of the HTML elements
-  // or toolkit components
-  window.addEventListener("load", main);
-  
+// Just like a regular webpage we need to wait for the webview
+// DOM to load before we can reference any of the HTML elements
+// or toolkit components
+window.addEventListener("load", main);
